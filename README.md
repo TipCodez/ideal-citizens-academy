@@ -111,6 +111,11 @@ branch can trigger a fresh deployment.
    `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` values.
 7. Wait for `/health/` to pass, then open the generated `.onrender.com` URL.
 
+No MCP integration is required. For manual deployment, copy
+`.env.render.example` to `.env.render`, replace every placeholder, then use
+Render's **Environment → Add from .env** option to import the variables. Never
+commit `.env.render`; it is excluded by `.gitignore`.
+
 Render runs `build.sh` on each deployment to install dependencies, collect
 static assets, and apply database migrations. Do not run `seed_demo` on the
 public deployment because its local demonstration credentials are documented.
