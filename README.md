@@ -97,20 +97,24 @@ later roadmap phases.
 ## Continuous preview deployment on Render
 
 The repository includes a Render Blueprint that provisions a free Python web
-service and a free PostgreSQL database. Each push to the connected branch can
-trigger a fresh deployment.
+service connected to a Neon PostgreSQL database. Each push to the connected
+branch can trigger a fresh deployment.
 
-1. Push this directory to its own GitHub, GitLab, or Bitbucket repository.
-2. In Render, choose **New → Blueprint** and connect that repository.
-3. Keep the Blueprint path as `render.yaml` and apply it.
-4. Enter the prompted `DJANGO_SUPERUSER_USERNAME`,
+1. In Neon, create a project and open its **Connect** dialog.
+2. Copy the pooled connection string (hostname contains `-pooler`) and the
+   direct connection string (pooling disabled). Keep the SSL query parameters.
+3. In Render, choose **New → Blueprint** and connect this repository.
+4. Keep the Blueprint path as `render.yaml` and apply it.
+5. Enter the pooled URL as `DATABASE_URL` and the direct URL as
+   `MIGRATION_DATABASE_URL` when prompted.
+6. Enter the prompted `DJANGO_SUPERUSER_USERNAME`,
    `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` values.
-5. Wait for `/health/` to pass, then open the generated `.onrender.com` URL.
+7. Wait for `/health/` to pass, then open the generated `.onrender.com` URL.
 
 Render runs `build.sh` on each deployment to install dependencies, collect
 static assets, and apply database migrations. Do not run `seed_demo` on the
 public deployment because its local demonstration credentials are documented.
 
-The free web tier has an ephemeral filesystem. PostgreSQL records persist, but
+The free Render web tier has an ephemeral filesystem. Neon records persist, but
 uploaded photos and attachments do not survive every restart or deployment.
 Use a paid Render disk or object storage before relying on uploads in production.

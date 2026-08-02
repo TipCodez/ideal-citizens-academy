@@ -12,6 +12,8 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-secret-key-change-in-product
 DEBUG = os.environ.get("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
 if not DEBUG and SECRET_KEY.startswith("dev-only-"):
     raise ImproperlyConfigured("Set a secure SECRET_KEY when DEBUG is disabled.")
+if os.environ.get("RENDER") and not os.environ.get("DATABASE_URL"):
+    raise ImproperlyConfigured("Set DATABASE_URL to the pooled Neon connection string on Render.")
 
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if host.strip()]
 RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
