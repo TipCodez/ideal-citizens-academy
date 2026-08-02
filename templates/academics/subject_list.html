@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block page_title %}Subjects{% endblock %}
+{% block page_subtitle %}The subject catalogue used for teaching allocation and results.{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ subjects|length }} subject{{ subjects|length|pluralize }}</p>
+  <a href="{% url 'academics:subject_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add subject
+  </a>
+</div>
+
+{% if subjects %}
+<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 stagger">
+  {% for subject in subjects %}
+  <div class="ica-card p-5">
+    <div class="flex items-center justify-between">
+      <span class="font-display font-bold text-sm px-2 py-1 rounded-md" style="background:#EAF6FC; color:#1768B3">{{ subject.code }}</span>
+      {% if subject.is_core %}<span class="ica-badge ica-badge-info">Core</span>{% else %}<span class="ica-badge ica-badge-neutral">Elective</span>{% endif %}
+    </div>
+    <h3 class="font-display font-semibold mt-3">{{ subject.name }}</h3>
+    <p class="text-xs text-slate-500 mt-1">{{ subject.levels.count }} level{{ subject.levels.count|pluralize }} &middot; {{ subject.school.code }}</p>
+    <div class="mt-4 pt-3 border-t border-slate-50 flex justify-end">
+      <a href="{% url 'academics:subject_edit' subject.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="ica-card ica-empty animate-fade-up">
+  <p class="font-display font-semibold text-lg mb-1">No subjects yet</p>
+  <p class="text-sm mb-4">Build the subject catalogue for your curriculum.</p>
+  <a href="{% url 'academics:subject_create' %}" class="ica-btn ica-btn-primary">Add a subject</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Admissions{% endblock %}
+{% block page_title %}Admissions{% endblock %}
+{% block page_subtitle %}Applications, document readiness, decisions and conversion.{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-fade-up">
+    <form method="get" class="flex flex-1 max-w-2xl gap-2">
+      <input class="ica-input" name="q" value="{{ query }}" placeholder="Search applicant, number or guardian phone">
+      <select class="ica-input max-w-44" name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="ica-btn ica-btn-ghost">Filter</button>
+    </form>
+    {% if can_manage %}<a href="{% url 'admissions:application_create' %}" class="ica-btn ica-btn-primary">New application</a>{% endif %}
+  </div>
+  <div class="ica-card overflow-x-auto animate-fade-up">
+    {% if applications %}<table class="ica-table"><thead><tr><th>Application</th><th>Applicant</th><th>Class</th><th>Fee</th><th>Status</th><th>Received</th><th></th></tr></thead><tbody>
+      {% for app in applications %}<tr>
+        <td class="font-medium">{{ app.application_number }}</td>
+        <td><a href="{% url 'admissions:application_detail' app.pk %}" class="font-semibold hover:underline" style="color:#092A48">{{ app.full_name }}</a><p class="text-xs text-slate-400">{{ app.guardian_phone }}</p></td>
+        <td>{{ app.preferred_class.name }}<p class="text-xs text-slate-400">{{ app.academic_year.name }}</p></td>
+        <td><span class="ica-badge {% if app.fee_status == 'paid' or app.fee_status == 'waived' or app.fee_status == 'not_required' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ app.get_fee_status_display }}</span></td>
+        <td><span class="ica-badge {% if app.status == 'approved' or app.status == 'converted' %}ica-badge-success{% elif app.status == 'rejected' %}ica-badge-danger{% else %}ica-badge-info{% endif %}">{{ app.get_status_display }}</span></td>
+        <td>{{ app.created_at|date:"j M Y" }}</td><td class="text-right"><a class="ica-btn ica-btn-ghost ica-btn-sm" href="{% url 'admissions:application_detail' app.pk %}">Review</a></td>
+      </tr>{% endfor %}</tbody></table>
+    {% else %}<div class="ica-empty"><p class="font-display font-semibold text-lg mb-1">No applications found</p><p class="text-sm mb-4">Start a new office application or adjust the filters.</p>{% if can_manage %}<a href="{% url 'admissions:application_create' %}" class="ica-btn ica-btn-primary">New application</a>{% endif %}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

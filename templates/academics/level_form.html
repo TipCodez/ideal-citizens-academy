@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}Edit level{% else %}Add level{% endif %}{% endblock %}
+{% block page_title %}{% if mode == "edit" %}Edit {{ object.name }}{% else %}Add an education level{% endif %}{% endblock %}
+{% block page_subtitle %}Levels define the progression order used across the school.{% endblock %}
+
+{% block content %}
+<div class="max-w-xl animate-fade-up">
+  <form method="post" class="ica-card p-7 space-y-5">
+    {% csrf_token %}
+    {% include "partials/field.html" with field=form.school %}
+    {% include "partials/field.html" with field=form.name %}
+    {% include "partials/field.html" with field=form.order %}
+    <div class="flex justify-end gap-3 pt-2 border-t border-slate-50">
+      <a href="{% url 'academics:level_list' %}" class="ica-btn ica-btn-ghost">Cancel</a>
+      <button type="submit" class="ica-btn ica-btn-primary">Save level</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

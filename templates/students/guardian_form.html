@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if guardian %}Edit guardian{% else %}Add guardian{% endif %}{% endblock %}
+{% block page_title %}{% if guardian %}Edit {{ guardian }}{% else %}Add a guardian{% endif %}{% endblock %}
+{% block page_subtitle %}Maintain accurate family and emergency contact details.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card p-7 space-y-5 max-w-3xl animate-fade-up">{% csrf_token %}
+  <div class="grid sm:grid-cols-2 gap-5">
+    {% include "partials/field.html" with field=form.school %}{% include "partials/field.html" with field=form.first_name %}
+    {% include "partials/field.html" with field=form.last_name %}{% include "partials/field.html" with field=form.phone %}
+    {% include "partials/field.html" with field=form.alternate_phone %}{% include "partials/field.html" with field=form.email %}
+    {% include "partials/field.html" with field=form.occupation %}{% include "partials/field.html" with field=form.address %}
+  </div>
+  <div class="flex justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'students:guardian_list' %}" class="ica-btn ica-btn-ghost">Cancel</a><button class="ica-btn ica-btn-primary">Save guardian</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if application %}Edit application{% else %}New application{% endif %}{% endblock %}
+{% block page_title %}{% if application %}Edit {{ application.application_number }}{% else %}New admission application{% endif %}{% endblock %}
+{% block page_subtitle %}Capture applicant, guardian, placement and fee information once.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card p-7 space-y-7 max-w-5xl animate-fade-up">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="ica-field-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+  <section><h2 class="font-display font-semibold mb-4">Application and placement</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% include "partials/field.html" with field=form.school %}{% include "partials/field.html" with field=form.campus %}{% include "partials/field.html" with field=form.source %}{% include "partials/field.html" with field=form.academic_year %}{% include "partials/field.html" with field=form.preferred_class %}
+  </div></section>
+  <section class="border-t border-slate-100 pt-6"><h2 class="font-display font-semibold mb-4">Applicant details</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% include "partials/field.html" with field=form.first_name %}{% include "partials/field.html" with field=form.middle_name %}{% include "partials/field.html" with field=form.last_name %}{% include "partials/field.html" with field=form.date_of_birth %}{% include "partials/field.html" with field=form.gender %}{% include "partials/field.html" with field=form.previous_school %}<div class="lg:col-span-2">{% include "partials/field.html" with field=form.home_address %}</div><div class="lg:col-span-3">{% include "partials/field.html" with field=form.medical_notes %}</div>
+  </div></section>
+  <section class="border-t border-slate-100 pt-6"><h2 class="font-display font-semibold mb-4">Primary guardian</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% include "partials/field.html" with field=form.guardian_first_name %}{% include "partials/field.html" with field=form.guardian_last_name %}{% include "partials/field.html" with field=form.guardian_relationship %}{% include "partials/field.html" with field=form.guardian_phone %}{% include "partials/field.html" with field=form.guardian_email %}{% include "partials/field.html" with field=form.guardian_address %}
+  </div></section>
+  <section class="border-t border-slate-100 pt-6"><h2 class="font-display font-semibold mb-4">Fee and internal review</h2><div class="grid sm:grid-cols-2 gap-5">
+    {% include "partials/field.html" with field=form.fee_status %}{% include "partials/field.html" with field=form.fee_reference %}<div class="sm:col-span-2">{% include "partials/field.html" with field=form.internal_notes %}</div>
+  </div></section>
+  <div class="flex justify-end gap-3 border-t border-slate-100 pt-5"><a class="ica-btn ica-btn-ghost" href="{% if application %}{% url 'admissions:application_detail' application.pk %}{% else %}{% url 'admissions:application_list' %}{% endif %}">Cancel</a><button class="ica-btn ica-btn-primary">Save draft</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,434 @@
+/* ============================================================
+   IDEAL CITIZENS ACADEMY — SCHOOL MANAGEMENT SYSTEM
+   Design tokens derived from the school crest and SRS §9.
+   ============================================================ */
+
+:root {
+  --navy: #092A48;
+  --navy-deep: #061c31;
+  --blue: #1768B3;
+  --cyan: #16C8D0;
+  --yellow: #F2E735;
+  --light-blue: #EAF6FC;
+  --text: #172436;
+  --success: #168B4B;
+  --warning: #D97706;
+  --danger: #C62828;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --shadow-sm: 0 1px 2px rgba(9, 42, 72, 0.06), 0 1px 1px rgba(9, 42, 72, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(9, 42, 72, 0.18);
+  --shadow-lg: 0 24px 48px -16px rgba(9, 42, 72, 0.28);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+* { box-sizing: border-box; }
+
+.ica-skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 100;
+  padding: 10px 16px; border-radius: 8px;
+  background: var(--navy); color: #fff; font-weight: 700;
+  transition: top 0.18s var(--ease-out);
+}
+.ica-skip-link:focus { top: 12px; }
+
+a:focus-visible, button:focus-visible, .ica-btn:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "Aptos", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: #F6F8FB;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: "Poppins", "Inter", sans-serif;
+}
+
+a { color: inherit; text-decoration: none; }
+
+::selection { background: var(--cyan); color: var(--navy-deep); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ---------- Motion primitives ---------- */
+
+@keyframes ica-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ica-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ica-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ica-slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes ica-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+@keyframes ica-drift {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); }
+  50% { transform: translate3d(-2%, 2%, 0) rotate(3deg); }
+}
+@keyframes ica-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(22, 200, 208, 0.45); }
+  100% { box-shadow: 0 0 0 14px rgba(22, 200, 208, 0); }
+}
+@keyframes ica-progress {
+  from { width: 0%; }
+}
+@keyframes ica-spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-fade-up { animation: ica-fade-up 0.6s var(--ease-out) both; }
+.animate-fade-in { animation: ica-fade-in 0.5s var(--ease-out) both; }
+.animate-scale-in { animation: ica-scale-in 0.45s var(--ease-out) both; }
+.animate-slide-left { animation: ica-slide-in-left 0.5s var(--ease-out) both; }
+
+.stagger > * { opacity: 0; animation: ica-fade-up 0.6s var(--ease-out) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger > *:nth-child(3) { animation-delay: 0.14s; }
+.stagger > *:nth-child(4) { animation-delay: 0.20s; }
+.stagger > *:nth-child(5) { animation-delay: 0.26s; }
+.stagger > *:nth-child(6) { animation-delay: 0.32s; }
+.stagger > *:nth-child(7) { animation-delay: 0.38s; }
+.stagger > *:nth-child(8) { animation-delay: 0.44s; }
+.stagger > *:nth-child(n+9) { animation-delay: 0.48s; }
+
+/* ---------- Layout shell ---------- */
+
+.ica-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.ica-sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.ica-main {
+  margin-left: 264px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 900px) {
+  .ica-sidebar { transform: translateX(-100%); }
+  .ica-sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  .ica-main { margin-left: 0; }
+}
+
+.ica-crest-badge {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, var(--cyan), var(--blue) 70%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Poppins", sans-serif; font-weight: 700; color: var(--navy-deep);
+  box-shadow: 0 0 0 3px rgba(22, 200, 208, 0.25);
+  flex-shrink: 0;
+}
+
+.ica-nav-link {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; margin: 2px 12px;
+  border-radius: var(--radius-sm);
+  color: rgba(255,255,255,0.72);
+  font-size: 0.92rem; font-weight: 500;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+  position: relative;
+}
+.ica-nav-link:hover { background: rgba(255,255,255,0.08); color: #fff; transform: translateX(2px); }
+.ica-nav-link.active { background: linear-gradient(90deg, rgba(22,200,208,0.22), rgba(22,200,208,0.02)); color: #fff; }
+.ica-nav-link.active::before {
+  content: ""; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
+  width: 4px; height: 60%; background: var(--cyan); border-radius: 0 4px 4px 0;
+}
+.ica-nav-link svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.9; }
+
+.ica-nav-group-label {
+  font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(255,255,255,0.38); padding: 18px 24px 6px;
+  font-weight: 600;
+}
+
+/* ---------- Topbar ---------- */
+
+.ica-topbar {
+  height: 68px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(9,42,72,0.06);
+  position: sticky; top: 0; z-index: 30;
+}
+
+/* ---------- Cards & surfaces ---------- */
+
+.ica-card {
+  background: #fff;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(9, 42, 72, 0.06);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.ica-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: rgba(22,200,208,0.35); }
+
+.ica-stat-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: #fff;
+  border: 1px solid rgba(9,42,72,0.06);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.ica-stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.ica-stat-card::after {
+  content: ""; position: absolute; right: -30px; top: -30px;
+  width: 90px; height: 90px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(22,200,208,0.16), transparent 70%);
+}
+
+/* ---------- Buttons ---------- */
+
+.ica-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 18px; border-radius: 10px;
+  font-weight: 600; font-size: 0.88rem;
+  cursor: pointer; border: none;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), background 0.18s var(--ease-out), filter 0.18s;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.ica-btn:active { transform: translateY(1px) scale(0.98); }
+.ica-btn:disabled, .ica-btn[aria-disabled="true"] {
+  cursor: wait; opacity: 0.55; transform: none; box-shadow: none;
+}
+
+.ica-btn-primary {
+  background: linear-gradient(135deg, var(--blue), var(--navy));
+  color: #fff; box-shadow: 0 6px 16px -6px rgba(23,104,179,0.55);
+}
+.ica-btn-primary:hover { filter: brightness(1.08); box-shadow: 0 10px 22px -6px rgba(23,104,179,0.6); }
+
+.ica-btn-accent {
+  background: var(--cyan); color: var(--navy-deep);
+  box-shadow: 0 6px 16px -6px rgba(22,200,208,0.55);
+}
+.ica-btn-accent:hover { filter: brightness(1.05); }
+
+.ica-btn-ghost {
+  background: transparent; color: var(--navy); border: 1px solid rgba(9,42,72,0.14);
+}
+.ica-btn-ghost:hover { background: rgba(9,42,72,0.04); border-color: rgba(9,42,72,0.24); }
+
+.ica-btn-danger { background: rgba(198,40,40,0.08); color: var(--danger); }
+.ica-btn-danger:hover { background: rgba(198,40,40,0.16); }
+
+.ica-btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 8px; }
+
+/* ---------- Forms ---------- */
+
+.ica-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(9,42,72,0.14);
+  background: #fff;
+  font-size: 0.92rem;
+  color: var(--text);
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+.ica-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 4px rgba(22,200,208,0.18);
+}
+.ica-input.ica-color { padding: 4px; height: 42px; cursor: pointer; }
+
+select.ica-input { appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%23172436' stroke-width='1.6' fill='none' fill-rule='evenodd'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+.ica-label {
+  display: block; font-size: 0.82rem; font-weight: 600; color: var(--navy);
+  margin-bottom: 6px;
+}
+
+.ica-checkbox {
+  width: 18px; height: 18px; border-radius: 5px; accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.ica-field-error { color: var(--danger); font-size: 0.78rem; margin-top: 4px; }
+.ica-help { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
+
+/* ---------- Badges ---------- */
+
+.ica-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.ica-badge-success { background: rgba(22,139,75,0.1); color: var(--success); }
+.ica-badge-warning { background: rgba(217,119,6,0.1); color: var(--warning); }
+.ica-badge-danger { background: rgba(198,40,40,0.1); color: var(--danger); }
+.ica-badge-info { background: rgba(23,104,179,0.1); color: var(--blue); }
+.ica-badge-neutral { background: rgba(9,42,72,0.06); color: #64748b; }
+.ica-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ---------- Tables ---------- */
+
+.ica-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.ica-table thead th {
+  text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #64748b; padding: 12px 16px; border-bottom: 1px solid rgba(9,42,72,0.08);
+  font-weight: 700;
+}
+.ica-table tbody td { padding: 14px 16px; border-bottom: 1px solid rgba(9,42,72,0.05); font-size: 0.88rem; }
+.ica-table tbody tr { transition: background 0.15s var(--ease-out); }
+.ica-table tbody tr:hover { background: var(--light-blue); }
+
+/* ---------- Toasts / messages ---------- */
+
+.ica-toast {
+  animation: ica-fade-up 0.4s var(--ease-out) both;
+  border-left: 4px solid var(--success);
+}
+
+/* ---------- Auth page ---------- */
+
+.ica-auth-bg {
+  min-height: 100vh;
+  display: flex;
+  align-items: center; justify-content: center;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(22,200,208,0.35), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(242,231,53,0.18), transparent 40%),
+    linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 45%, var(--blue) 100%);
+}
+
+.ica-auth-orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(10px);
+  opacity: 0.5;
+  animation: ica-drift 12s ease-in-out infinite;
+}
+
+.ica-auth-card {
+  width: 100%; max-width: 408px;
+  background: rgba(255,255,255,0.98);
+  border-radius: var(--radius-lg);
+  padding: 40px 36px;
+  box-shadow: var(--shadow-lg);
+  position: relative; z-index: 2;
+  animation: ica-scale-in 0.6s var(--ease-out) both;
+}
+
+.ica-crest-ring {
+  width: 76px; height: 76px; border-radius: 50%; margin: 0 auto 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 30% 25%, var(--cyan), var(--navy) 75%);
+  box-shadow: 0 0 0 6px rgba(22,200,208,0.15), var(--shadow-md);
+  animation: ica-pulse-ring 2.4s ease-out infinite;
+}
+
+/* ---------- Empty state ---------- */
+
+.ica-empty {
+  text-align: center; padding: 56px 24px; color: #64748b;
+}
+
+/* ---------- Loading skeleton ---------- */
+
+.ica-skeleton {
+  background: linear-gradient(90deg, #eef2f6 25%, #f8fafc 37%, #eef2f6 63%);
+  background-size: 400px 100%;
+  animation: ica-shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+/* ---------- Progress bar ---------- */
+
+.ica-progress-track { height: 8px; border-radius: 999px; background: rgba(9,42,72,0.08); overflow: hidden; }
+.ica-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--blue)); animation: ica-progress 1s var(--ease-out) both; }
+
+/* ---------- Mobile bottom nav ---------- */
+
+.ica-bottom-nav {
+  display: none;
+}
+@media (max-width: 900px) {
+  .ica-bottom-nav {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: #fff; border-top: 1px solid rgba(9,42,72,0.08);
+    box-shadow: 0 -4px 16px rgba(9,42,72,0.06);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+  }
+  .ica-main { padding-bottom: 64px; }
+}
+
+.ica-fab-overlay {
+  position: fixed; inset: 0; background: rgba(9,42,72,0.4);
+  z-index: 39; opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease-out);
+}
+.ica-fab-overlay.show { opacity: 1; pointer-events: auto; }
+
+/* Modal */
+.ica-modal-backdrop { animation: ica-fade-in 0.2s var(--ease-out) both; }
+.ica-modal-panel { animation: ica-scale-in 0.28s var(--ease-out) both; }
+
+/* Spinner */
+.ica-spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff;
+  animation: ica-spin 0.7s linear infinite;
+}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block page_title %}Classes{% endblock %}
+{% block page_subtitle %}Classes, streams, capacity and class teachers.{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ classrooms|length }} class{{ classrooms|length|pluralize:"es" }}</p>
+  <a href="{% url 'academics:classroom_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add class
+  </a>
+</div>
+
+<div class="ica-card overflow-x-auto animate-fade-up">
+  {% if classrooms %}
+  <table class="ica-table">
+    <thead><tr><th>Class</th><th>Level</th><th>Campus</th><th>Class teacher</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for c in classrooms %}
+      <tr>
+        <td class="font-medium">{{ c.name }}{% if c.stream %} <span class="text-slate-400">· {{ c.stream }}</span>{% endif %}</td>
+        <td>{{ c.level.name }}</td>
+        <td>{{ c.campus.name }}</td>
+        <td>{{ c.class_teacher|default:"—" }}</td>
+        <td>{{ c.enrolled_count }}/{{ c.capacity }}</td>
+        <td>
+          {% if c.is_active %}<span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
+          {% else %}<span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Inactive</span>{% endif %}
+        </td>
+        <td class="text-right"><a href="{% url 'academics:classroom_edit' c.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="ica-empty">
+    <p class="font-display font-semibold text-lg mb-1">No classes yet</p>
+    <p class="text-sm mb-4">Create classes once education levels and campuses exist.</p>
+    <a href="{% url 'academics:classroom_create' %}" class="ica-btn ica-btn-primary">Add a class</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

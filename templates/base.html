@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} · ICA-SMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/ica.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body x-data="{ sidebarOpen: false }" class="ica-shell">
+  <a href="#main-content" class="ica-skip-link">Skip to main content</a>
+
+  <!-- Mobile overlay -->
+  <div class="ica-fab-overlay" :class="{ show: sidebarOpen }" @click="sidebarOpen = false"></div>
+
+  <!-- Sidebar -->
+  <aside class="ica-sidebar" :class="{ open: sidebarOpen }">
+    <div class="flex items-center gap-3 px-6 py-6">
+      <div class="ica-crest-badge">
+        {% if active_school.logo %}
+          <img src="{{ active_school.logo.url }}" alt="Logo" class="w-full h-full object-cover rounded-full">
+        {% else %}IC{% endif %}
+      </div>
+      <div class="min-w-0">
+        <p class="font-display font-semibold text-sm leading-tight truncate">{{ active_school.name|default:"Ideal Citizens Academy" }}</p>
+        <p class="text-[11px] tracking-wide text-cyan-300/80 uppercase">{{ active_school.motto|default:"Building the Future Today" }}</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto pb-6">
+      <p class="ica-nav-group-label">Overview</p>
+      <a href="{% url 'dashboard:home' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4a1 1 0 001-1v-4a1 1 0 011-1h0a1 1 0 011 1v4a1 1 0 001 1h4a1 1 0 001-1V10"/></svg>
+        Dashboard
+      </a>
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' %}
+      <p class="ica-nav-group-label">School Setup</p>
+      <a href="{% url 'organisations:school_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'school_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+        Schools
+      </a>
+      <a href="{% url 'organisations:campus_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'campus_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        Campuses
+      </a>
+      {% endif %}
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' %}
+      <p class="ica-nav-group-label">Academics</p>
+      <a href="{% url 'academics:year_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'year_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+        Academic Years
+      </a>
+      <a href="{% url 'academics:term_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'term_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Terms
+      </a>
+      <a href="{% url 'academics:level_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'level_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5 9-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>
+        Education Levels
+      </a>
+      <a href="{% url 'academics:classroom_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'classroom_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 4v14"/></svg>
+        Classes
+      </a>
+      <a href="{% url 'academics:subject_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'subject_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        Subjects
+      </a>
+      <a href="{% url 'academics:teacher_assignment_list' %}" class="ica-nav-link {% if 'teacher_assignment' in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M3 20c0-3.5 2.2-6 5-6s5 2.5 5 6M15 8h6M18 5v6"/></svg>
+        Teacher Assignments
+      </a>
+      {% endif %}
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'teacher' or request.user.role == 'class_teacher' or request.user.role == 'parent' %}
+      {% if request.user.role == 'teacher' or request.user.role == 'class_teacher' %}<p class="ica-nav-group-label">Teaching</p>{% elif request.user.role == 'parent' %}<p class="ica-nav-group-label">Learning</p>{% endif %}
+      <a href="{% url 'academics:timetable_list' %}" class="ica-nav-link {% if 'timetable' in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h3M13 13h3M8 17h3M13 17h3"/></svg>
+        Timetable
+      </a>
+      <a href="{% url 'academics:homework_list' %}" class="ica-nav-link {% if 'homework' in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M16 3v4h4M8 12h8M8 16h6"/></svg>
+        Homework
+      </a>
+      {% endif %}
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'teacher' or request.user.role == 'class_teacher' or request.user.role == 'receptionist' %}
+      <p class="ica-nav-group-label">Daily Operations</p>
+      <a href="{% url 'attendance:session_list' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'attendance' and request.resolver_match.url_name != 'absence_report' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 14l2 2 5-5"/></svg>
+        Attendance
+      </a>
+      <a href="{% url 'attendance:absence_report' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'absence_report' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
+        Absence Report
+      </a>
+      {% endif %}
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' or request.user.role == 'teacher' or request.user.role == 'class_teacher' or request.user.role == 'parent' %}
+      <p class="ica-nav-group-label">Admissions &amp; Students</p>
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' %}
+      <a href="{% url 'admissions:application_list' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'admissions' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Applications
+      </a>
+      {% endif %}
+      <a href="{% url 'students:student_list' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'students' and request.resolver_match.url_name != 'guardian_list' and 'guardian' not in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg>
+        {% if request.user.role == 'teacher' or request.user.role == 'class_teacher' %}My Learners{% elif request.user.role == 'parent' %}My Children{% else %}Student Records{% endif %}
+      </a>
+      {% if request.user.role != 'teacher' and request.user.role != 'class_teacher' and request.user.role != 'parent' %}
+      <a href="{% url 'students:guardian_list' %}" class="ica-nav-link {% if 'guardian' in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 15c3.4 0 6 2 6 5"/></svg>
+        Guardians
+      </a>
+      {% endif %}
+      {% endif %}
+
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'auditor' %}
+      <p class="ica-nav-group-label">People &amp; Security</p>
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' %}
+      <a href="{% url 'accounts:user_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        Users &amp; Roles
+      </a>
+      {% endif %}
+      <a href="{% url 'audit:audit_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'audit_list' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        Audit Trail
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="px-4 py-4 border-t border-white/10">
+      <a href="{% url 'accounts:logout' %}" class="ica-nav-link">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </a>
+    </div>
+  </aside>
+
+  <div class="ica-main">
+    <!-- Topbar -->
+    <header class="ica-topbar">
+      <div class="flex items-center gap-3">
+        <button class="md:hidden ica-btn-ghost ica-btn ica-btn-sm" @click="sidebarOpen = true">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div>
+          <h1 class="font-display text-lg font-semibold text-[--navy]" style="color:#092A48">{% block page_title %}Dashboard{% endblock %}</h1>
+          <p class="text-xs text-slate-500">{% block page_subtitle %}Welcome back to ICA-SMS{% endblock %}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="hidden sm:flex flex-col text-right">
+          <span class="text-sm font-semibold">{{ request.user.get_full_name|default:request.user.username }}</span>
+          <span class="text-[11px] text-slate-500">{{ request.user.role_label|default:"" }}</span>
+        </div>
+        <a href="{% url 'accounts:profile' %}" class="w-10 h-10 rounded-full flex items-center justify-center font-display font-semibold text-white" style="background: linear-gradient(135deg, #1768B3, #092A48)">
+          {{ request.user.initials|default:"?" }}
+        </a>
+      </div>
+    </header>
+
+    <!-- Messages -->
+    {% if messages %}
+      <div class="px-6 pt-4 space-y-2" aria-live="polite" aria-atomic="true">
+        {% for message in messages %}
+          <div class="ica-toast ica-card px-4 py-3 text-sm flex items-center gap-2" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4500)">
+            <svg width="16" height="16" fill="none" stroke="#168B4B" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <main id="main-content" tabindex="-1" class="flex-1 px-6 py-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <nav class="ica-bottom-nav">
+    <a href="{% url 'dashboard:home' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4a1 1 0 001-1v-4a1 1 0 011-1h0a1 1 0 011 1v4a1 1 0 001 1h4a1 1 0 001-1V10"/></svg>
+      Home
+    </a>
+    {% if request.user.role == 'teacher' or request.user.role == 'class_teacher' %}
+    <a href="{% url 'academics:timetable_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>Timetable</a>
+    <a href="{% url 'attendance:session_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 14l2 2 5-5"/></svg>
+      Attendance
+    </a>
+    <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>
+    {% elif request.user.role == 'parent' %}
+    <a href="{% url 'students:student_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg>Children</a>
+    <a href="{% url 'academics:timetable_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>Timetable</a>
+    <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>
+    {% else %}
+    {% if request.user.role == 'admin' or request.user.role == 'super_admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' or request.user.is_superuser %}<a href="{% url 'admissions:application_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Admissions</a>{% endif %}
+    {% if request.user.role == 'admin' or request.user.role == 'super_admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' or request.user.is_superuser %}<a href="{% url 'attendance:session_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 14l2 2 5-5"/></svg>Attendance</a>{% endif %}
+    {% if request.user.role == 'admin' or request.user.role == 'super_admin' or request.user.role == 'headteacher' or request.user.role == 'auditor' or request.user.is_superuser %}<a href="{% url 'audit:audit_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Audit</a>{% endif %}
+    {% endif %}
+  </nav>
+
+  {% block extra_js %}{% endblock %}
+  <script>
+    document.addEventListener('submit', event => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') return;
+      form.setAttribute('aria-busy', 'true');
+      window.setTimeout(() => {
+        form.querySelectorAll('button[type="submit"], button:not([type])').forEach(button => {
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        });
+      }, 0);
+    });
+  </script>
+</body>
+</html>

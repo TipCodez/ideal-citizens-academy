@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Schools{% endblock %}
+{% block page_title %}Schools{% endblock %}
+{% block page_subtitle %}The root tenant for every academic, financial and operational record.{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ schools|length }} school{{ schools|length|pluralize }} configured</p>
+  <a href="{% url 'organisations:school_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add school
+  </a>
+</div>
+
+{% if schools %}
+<div class="grid md:grid-cols-2 gap-5 stagger">
+  {% for school in schools %}
+  <div class="ica-card p-6">
+    <div class="flex items-start justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center font-display font-bold text-white flex-shrink-0" style="background: linear-gradient(135deg, {{ school.accent_color }}, {{ school.primary_color }})">
+          {{ school.code|slice:":2" }}
+        </div>
+        <div>
+          <h3 class="font-display font-semibold">{{ school.name }}</h3>
+          <p class="text-xs text-slate-500">{{ school.code }} &middot; {{ school.currency }}</p>
+        </div>
+      </div>
+      {% if school.is_active %}
+        <span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
+      {% else %}
+        <span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Inactive</span>
+      {% endif %}
+    </div>
+    <p class="text-sm text-slate-600 mt-4 italic">&ldquo;{{ school.motto|default:"Building the Future Today" }}&rdquo;</p>
+    <div class="flex items-center gap-4 mt-4 text-xs text-slate-500">
+      <span class="flex items-center gap-1">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/></svg>
+        {{ school.campus_count }} campus{{ school.campus_count|pluralize:"es" }}
+      </span>
+      {% if school.phone %}<span>{{ school.phone }}</span>{% endif %}
+    </div>
+    <div class="mt-5 pt-4 border-t border-slate-50 flex justify-end">
+      <a href="{% url 'organisations:school_edit' school.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit details</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="ica-card ica-empty animate-fade-up">
+  <p class="font-display font-semibold text-lg mb-1">No school yet</p>
+  <p class="text-sm mb-4">Create the root tenant record to unlock every other module.</p>
+  <a href="{% url 'organisations:school_create' %}" class="ica-btn ica-btn-primary">Add your first school</a>
+</div>
+{% endif %}
+{% endblock %}

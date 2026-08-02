@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_title %}{{ student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student.admission_number }} · {{ student.campus.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 animate-fade-up">
+    <a href="{% url 'students:student_list' %}" class="ica-btn ica-btn-ghost">← Students</a>
+    {% if can_manage %}<div class="flex flex-wrap gap-2">
+      <a href="{% url 'students:guardian_link' student.pk %}" class="ica-btn ica-btn-ghost">Link guardian</a>
+      <a href="{% url 'students:enrollment_create' student.pk %}" class="ica-btn ica-btn-ghost">Add enrolment</a>
+      <a href="{% url 'students:student_edit' student.pk %}" class="ica-btn ica-btn-primary">Edit profile</a>
+    </div>{% endif %}
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-6">
+    <section class="ica-card p-6 animate-fade-up">
+      <div class="w-20 h-20 rounded-2xl overflow-hidden flex items-center justify-center text-2xl font-display font-bold text-white mb-4" style="background:linear-gradient(135deg,#1768B3,#092A48)">
+        {% if student.photo %}<img src="{{ student.photo.url }}" alt="" class="w-full h-full object-cover">{% else %}{{ student.first_name|first }}{{ student.last_name|first }}{% endif %}
+      </div>
+      <span class="ica-badge {% if student.status == 'active' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ student.get_status_display }}</span>
+      <dl class="mt-5 space-y-3 text-sm">
+        <div><dt class="text-xs text-slate-400">Date of birth</dt><dd class="font-medium">{{ student.date_of_birth|date:"j F Y" }}</dd></div>
+        <div><dt class="text-xs text-slate-400">Gender</dt><dd class="font-medium">{{ student.get_gender_display }}</dd></div>
+        <div><dt class="text-xs text-slate-400">Admission date</dt><dd class="font-medium">{{ student.admission_date|date:"j F Y" }}</dd></div>
+        <div><dt class="text-xs text-slate-400">Address</dt><dd class="font-medium">{{ student.address|default:"—" }}</dd></div>
+      </dl>
+    </section>
+
+    <div class="lg:col-span-2 space-y-6">
+      <section class="ica-card p-6 animate-fade-up">
+        <div class="flex items-center justify-between mb-4"><h2 class="font-display font-semibold">Enrolment history</h2>{% if can_manage %}<a href="{% url 'students:enrollment_create' student.pk %}" class="text-xs font-semibold" style="color:#1768B3">Add enrolment</a>{% endif %}</div>
+        {% if student.enrollments.all %}<div class="space-y-2">{% for enrolment in student.enrollments.all %}
+          <div class="flex items-center justify-between gap-3 border-b border-slate-50 py-3 last:border-0">
+            <div><p class="font-semibold text-sm">{{ enrolment.classroom.name }}</p><p class="text-xs text-slate-400">{{ enrolment.academic_year.name }} · enrolled {{ enrolment.enrolled_on|date:"j M Y" }}</p></div>
+            <span class="ica-badge {% if enrolment.status == 'active' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ enrolment.get_status_display }}</span>
+          </div>{% endfor %}</div>{% else %}<div class="ica-empty py-7"><p class="text-sm">No enrolment has been recorded.</p></div>{% endif %}
+      </section>
+
+      <section class="ica-card p-6 animate-fade-up">
+        <div class="flex items-center justify-between mb-4"><h2 class="font-display font-semibold">Guardians and pickup</h2>{% if can_manage %}<a href="{% url 'students:guardian_link' student.pk %}" class="text-xs font-semibold" style="color:#1768B3">Link guardian</a>{% endif %}</div>
+        {% if student.guardian_links.all %}<div class="grid sm:grid-cols-2 gap-3">{% for link in student.guardian_links.all %}
+          <div class="rounded-xl border border-slate-100 p-4">
+            <div class="flex items-start justify-between"><div><p class="font-semibold text-sm">{{ link.guardian }}</p><p class="text-xs text-slate-400">{{ link.get_relationship_display }}</p></div>{% if link.is_primary %}<span class="ica-badge ica-badge-info">Primary</span>{% endif %}</div>
+            <p class="text-sm mt-3">{{ link.guardian.phone }}</p><p class="text-xs text-slate-400">{% if link.can_pick_up %}Authorised pickup{% else %}Not authorised for pickup{% endif %}</p>
+          </div>{% endfor %}</div>{% else %}<div class="ica-empty py-7"><p class="text-sm">No guardian has been linked.</p></div>{% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

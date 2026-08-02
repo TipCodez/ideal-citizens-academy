@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Audit Trail{% endblock %}
+{% block page_title %}Audit Trail{% endblock %}
+{% block page_subtitle %}Traceability for sensitive access, changes and decisions (SRS §3.24).{% endblock %}
+
+{% block content %}
+<div class="ica-card p-4 mb-5 animate-fade-up">
+  <form method="get" class="flex flex-wrap items-end gap-3">
+    <div class="min-w-[220px]">
+      <label class="ica-label">Action type</label>
+      <select class="ica-input" name="action">
+        <option value="">All actions</option>
+        {% for value, label in actions %}
+          <option value="{{ value }}" {% if action == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="ica-btn ica-btn-ghost">Filter</button>
+    <p class="ml-auto text-sm text-slate-500 self-center">{{ total }} total entries</p>
+  </form>
+</div>
+
+<div class="ica-card overflow-x-auto animate-fade-up">
+  {% if page_obj %}
+  <table class="ica-table">
+    <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for log in page_obj %}
+      <tr>
+        <td class="text-slate-500 whitespace-nowrap">{{ log.created_at|date:"d M Y, H:i" }}</td>
+        <td class="font-medium">{{ log.actor|default:"System" }}</td>
+        <td><span class="ica-badge ica-badge-info">{{ log.get_action_display }}</span></td>
+        <td>{{ log.target_type }}{% if log.target_repr %}<span class="text-slate-400"> · {{ log.target_repr }}</span>{% endif %}</td>
+        <td class="text-slate-500">{{ log.description|default:"—" }}</td>
+        <td class="text-slate-400">{{ log.ip_address|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if page_obj.has_other_pages %}
+  <div class="flex items-center justify-between px-4 py-3 border-t border-slate-50">
+    <p class="text-xs text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</p>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if action %}&action={{ action }}{% endif %}" class="ica-btn ica-btn-ghost ica-btn-sm">Previous</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if action %}&action={{ action }}{% endif %}" class="ica-btn ica-btn-ghost ica-btn-sm">Next</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="ica-empty">
+    <p class="font-display font-semibold text-lg mb-1">No activity recorded yet</p>
+    <p class="text-sm">Every create, update and sign-in will be logged here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

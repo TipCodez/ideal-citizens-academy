@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}Learner profiles, current classes and enrolment status.{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-fade-up">
+    <form method="get" class="flex flex-1 max-w-2xl gap-2">
+      <input class="ica-input" name="q" value="{{ query }}" placeholder="Search by name or admission number">
+      <select class="ica-input max-w-44" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="ica-btn ica-btn-ghost" type="submit">Filter</button>
+    </form>
+    {% if can_manage %}<a href="{% url 'students:student_create' %}" class="ica-btn ica-btn-primary">Add student</a>{% endif %}
+  </div>
+
+  <div class="ica-card overflow-x-auto animate-fade-up">
+    {% if students %}
+    <table class="ica-table">
+      <thead><tr><th>Student</th><th>Admission no.</th><th>Campus</th><th>Current class</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td><a class="font-semibold hover:underline" style="color:#092A48" href="{% url 'students:student_detail' student.pk %}">{{ student.full_name }}</a></td>
+          <td>{{ student.admission_number }}</td>
+          <td>{{ student.campus.name }}</td>
+          <td>{% with enrolment=student.current_enrollment %}{% if enrolment %}{{ enrolment.classroom.name }}{% else %}<span class="text-slate-400">Not enrolled</span>{% endif %}{% endwith %}</td>
+          <td><span class="ica-badge {% if student.status == 'active' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ student.get_status_display }}</span></td>
+          <td class="text-right"><a href="{% url 'students:student_detail' student.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="ica-empty">
+      <p class="font-display font-semibold text-lg mb-1">No students found</p>
+      <p class="text-sm mb-4">Add the first learner or adjust the current filters.</p>
+      {% if can_manage %}<a href="{% url 'students:student_create' %}" class="ica-btn ica-btn-primary">Add student</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

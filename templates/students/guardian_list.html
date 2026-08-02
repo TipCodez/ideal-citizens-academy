@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Guardians{% endblock %}
+{% block page_title %}Guardians{% endblock %}
+{% block page_subtitle %}Family contacts and linked learners.{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col sm:flex-row gap-3 sm:justify-between">
+    <form method="get" class="flex max-w-xl flex-1 gap-2"><input name="q" value="{{ query }}" class="ica-input" placeholder="Search name, phone or email"><button class="ica-btn ica-btn-ghost">Search</button></form>
+    {% if can_manage %}<a href="{% url 'students:guardian_create' %}" class="ica-btn ica-btn-primary">Add guardian</a>{% endif %}
+  </div>
+  <div class="ica-card overflow-x-auto">
+    {% if guardians %}<table class="ica-table"><thead><tr><th>Guardian</th><th>Phone</th><th>Email</th><th>Linked learners</th><th></th></tr></thead><tbody>
+      {% for guardian in guardians %}<tr><td class="font-semibold">{{ guardian }}</td><td>{{ guardian.phone }}</td><td>{{ guardian.email|default:"—" }}</td><td>{{ guardian.student_links.count }}</td><td class="text-right">{% if can_manage %}<a class="ica-btn ica-btn-ghost ica-btn-sm" href="{% url 'students:guardian_edit' guardian.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="ica-empty"><p>No guardians found.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

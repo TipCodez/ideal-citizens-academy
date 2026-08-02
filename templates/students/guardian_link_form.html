@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Link guardian{% endblock %}
+{% block page_title %}Link a guardian{% endblock %}
+{% block page_subtitle %}Connect an existing guardian to {{ student.full_name }}.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card p-7 space-y-5 max-w-2xl animate-fade-up">{% csrf_token %}
+  {% include "partials/field.html" with field=form.guardian %}{% include "partials/field.html" with field=form.relationship %}
+  <div class="space-y-3 text-sm font-medium"><label class="flex items-center gap-2">{{ form.is_primary }} Primary guardian</label><label class="flex items-center gap-2">{{ form.can_pick_up }} Authorised to pick up</label><label class="flex items-center gap-2">{{ form.receives_academic_updates }} Receives academic updates</label><label class="flex items-center gap-2">{{ form.receives_financial_updates }} Receives financial updates</label></div>
+  <div class="rounded-lg p-3 text-sm" style="background:#EAF6FC">Cannot find the guardian? <a class="font-semibold" href="{% url 'students:guardian_create' %}" style="color:#1768B3">Create their record first.</a></div>
+  <div class="flex justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'students:student_detail' student.pk %}" class="ica-btn ica-btn-ghost">Cancel</a><button class="ica-btn ica-btn-primary">Link guardian</button></div>
+</form>
+{% endblock %}

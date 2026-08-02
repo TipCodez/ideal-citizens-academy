@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}Edit subject{% else %}Add subject{% endif %}{% endblock %}
+{% block page_title %}{% if mode == "edit" %}Edit {{ object.name }}{% else %}Add a subject{% endif %}{% endblock %}
+{% block page_subtitle %}Subjects can apply to one or more education levels.{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl animate-fade-up">
+  <form method="post" class="ica-card p-7 space-y-5">
+    {% csrf_token %}
+    {% include "partials/field.html" with field=form.school %}
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.code %}
+    </div>
+    {% include "partials/field.html" with field=form.levels %}
+    <div class="flex gap-6">
+      <label class="flex items-center gap-2 text-sm font-medium">{{ form.is_core }} Core subject</label>
+      <label class="flex items-center gap-2 text-sm font-medium">{{ form.is_active }} Active</label>
+    </div>
+    <div class="flex justify-end gap-3 pt-2 border-t border-slate-50">
+      <a href="{% url 'academics:subject_list' %}" class="ica-btn ica-btn-ghost">Cancel</a>
+      <button type="submit" class="ica-btn ica-btn-primary">Save subject</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Campuses{% endblock %}
+{% block page_title %}Campuses{% endblock %}
+{% block page_subtitle %}Branch boundaries within each school (SRS §6.1).{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ campuses|length }} campus{{ campuses|length|pluralize:"es" }}</p>
+  <a href="{% url 'organisations:campus_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add campus
+  </a>
+</div>
+
+<div class="ica-card overflow-x-auto animate-fade-up">
+  {% if campuses %}
+  <table class="ica-table">
+    <thead><tr><th>Campus</th><th>School</th><th>Code</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for campus in campuses %}
+      <tr>
+        <td class="font-medium">{{ campus.name }} {% if campus.is_main %}<span class="ica-badge ica-badge-info ml-1">Main</span>{% endif %}</td>
+        <td>{{ campus.school.name }}</td>
+        <td class="text-slate-500">{{ campus.code }}</td>
+        <td>
+          {% if campus.is_active %}<span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
+          {% else %}<span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Inactive</span>{% endif %}
+        </td>
+        <td class="text-right"><a href="{% url 'organisations:campus_edit' campus.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="ica-empty">
+    <p class="font-display font-semibold text-lg mb-1">No campuses yet</p>
+    <p class="text-sm mb-4">Add a campus once at least one school exists.</p>
+    <a href="{% url 'organisations:campus_create' %}" class="ica-btn ica-btn-primary">Add a campus</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

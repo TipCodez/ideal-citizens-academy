@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Users &amp; Roles{% endblock %}
+{% block page_title %}Users &amp; Roles{% endblock %}
+{% block page_subtitle %}Least-privilege access, scoped by school, campus and role.{% endblock %}
+
+{% block content %}
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 stagger">
+  <div class="ica-stat-card">
+    <p class="text-xs font-semibold text-slate-500 uppercase">Total users</p>
+    <p class="font-display text-2xl font-bold mt-1" style="color:#092A48">{{ total }}</p>
+  </div>
+  <div class="ica-stat-card">
+    <p class="text-xs font-semibold text-slate-500 uppercase">Active</p>
+    <p class="font-display text-2xl font-bold mt-1" style="color:#168B4B">{{ active_count }}</p>
+  </div>
+  <div class="ica-stat-card">
+    <p class="text-xs font-semibold text-slate-500 uppercase">Suspended / inactive</p>
+    <p class="font-display text-2xl font-bold mt-1" style="color:#D97706">{{ inactive_count }}</p>
+  </div>
+  <div class="ica-stat-card">
+    <p class="text-xs font-semibold text-slate-500 uppercase">Password not set</p>
+    <p class="font-display text-2xl font-bold mt-1" style="color:#C62828">{{ password_missing_count }}</p>
+  </div>
+</div>
+
+<div class="ica-card p-4 mb-5 animate-fade-up">
+  <form method="get" class="flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[200px]">
+      <label class="ica-label">Search</label>
+      <input class="ica-input" type="text" name="q" value="{{ q }}" placeholder="Name, username or email">
+    </div>
+    <div class="min-w-[200px]">
+      <label class="ica-label">Role</label>
+      <select class="ica-input" name="role">
+        <option value="">All roles</option>
+        {% for value, label in roles %}
+          <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="ica-btn ica-btn-ghost">Filter</button>
+    <a href="{% url 'accounts:user_create' %}" class="ica-btn ica-btn-primary ml-auto">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Add user
+    </a>
+  </form>
+</div>
+
+<div class="ica-card overflow-x-auto animate-fade-up">
+  {% if users %}
+  <table class="ica-table">
+    <thead><tr><th>User</th><th>Role</th><th>School / Campus</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-display font-semibold text-white flex-shrink-0" style="background:linear-gradient(135deg,#1768B3,#092A48)">{{ u.initials }}</span>
+            <div class="min-w-0">
+              <p class="font-medium truncate">{{ u.get_full_name|default:u.username }}</p>
+              <p class="text-xs text-slate-500 truncate">{{ u.email|default:u.phone|default:"—" }}</p>
+            </div>
+          </div>
+        </td>
+        <td><span class="ica-badge ica-badge-info">{{ u.role_label }}</span></td>
+        <td class="text-slate-500">{{ u.school|default:"—" }}{% if u.campus %} · {{ u.campus }}{% endif %}</td>
+        <td>
+          {% if not u.has_usable_password %}<span class="ica-badge ica-badge-danger"><span class="ica-badge-dot"></span>Password not set</span>
+          {% elif u.is_suspended %}<span class="ica-badge ica-badge-danger"><span class="ica-badge-dot"></span>Suspended</span>
+          {% elif u.is_active %}<span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
+          {% else %}<span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Inactive</span>{% endif %}
+        </td>
+        <td class="text-right whitespace-nowrap">
+          <a href="{% url 'accounts:user_edit' u.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a>
+          <form method="post" action="{% url 'accounts:user_toggle_suspend' u.pk %}" class="inline-flex">{% csrf_token %}
+            <button class="ica-btn ica-btn-sm {% if u.is_suspended %}ica-btn-accent{% else %}ica-btn-danger{% endif %}">{% if u.is_suspended %}Reinstate{% else %}Suspend{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="ica-empty">
+    <p class="font-display font-semibold text-lg mb-1">No users found</p>
+    <p class="text-sm mb-4">Try a different search, or add a new user.</p>
+    <a href="{% url 'accounts:user_create' %}" class="ica-btn ica-btn-primary">Add a user</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

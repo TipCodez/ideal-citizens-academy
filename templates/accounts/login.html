@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · ICA-SMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'css/ica.css' %}">
+</head>
+<body>
+  <div class="ica-auth-bg">
+    <div class="ica-auth-orb" style="width:340px;height:340px;background:#16C8D0;top:-80px;left:-100px;animation-delay:0s"></div>
+    <div class="ica-auth-orb" style="width:260px;height:260px;background:#F2E735;bottom:-60px;right:-40px;animation-delay:2s"></div>
+    <div class="ica-auth-orb" style="width:200px;height:200px;background:#1768B3;top:40%;right:10%;animation-delay:4s"></div>
+
+    <div class="w-full max-w-[408px]">
+      <div class="ica-auth-card">
+        <div class="ica-crest-ring">
+          <span class="font-display font-extrabold text-white text-xl">IC</span>
+        </div>
+        <h1 class="font-display text-center text-2xl font-bold" style="color:#092A48">Ideal Citizens Academy</h1>
+        <p class="text-center text-sm text-slate-500 mt-1 mb-8">School Management System &middot; sign in to continue</p>
+
+        {% if request.user.is_authenticated %}
+          <div class="mb-4 rounded-lg px-4 py-3 text-sm" style="background:rgba(23,104,179,0.08); color:#092A48;">
+            Currently signed in as <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            ({{ request.user.role_label }}). Enter another account below to switch users.
+          </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="mb-4 rounded-lg px-4 py-3 text-sm" style="background:rgba(198,40,40,0.08); color:#C62828;">
+            {{ form.non_field_errors.0 }}
+          </div>
+        {% endif %}
+
+        <form method="post" class="space-y-4" novalidate>
+          {% csrf_token %}
+          <div>
+            <label class="ica-label" for="{{ form.username.id_for_label }}">Username or email</label>
+            {{ form.username }}
+          </div>
+          <div>
+            <label class="ica-label" for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+          </div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button type="submit" class="ica-btn ica-btn-primary w-full mt-2">
+            Sign in
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <p class="text-center text-xs text-slate-400 mt-8">Building the Future Today &middot; est. 2012</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

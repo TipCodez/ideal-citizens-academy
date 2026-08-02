@@ -1,0 +1,113 @@
+# Ideal Citizens Academy — School Management System (ICA-SMS)
+### Phase 3 — Academics and Attendance (in progress)
+
+This is the first delivery phase from the roadmap in the SRS (§16): the Django
+project skeleton, accounts & roles, school/campus configuration, academic
+years/terms, core academic structure (education levels, classes, subjects)
+and a full audit trail — wrapped in a modern, animated, mobile-responsive UI
+built to the brand palette and typography in SRS §9.
+
+## What's included
+
+- **Custom user model** with roles (Admin, Headteacher, Teacher, Parent, Accountant, …)
+- **School & Campus** setup (multi-campus ready)
+- **Academic Years & Terms**
+- **Education Levels, Classes/Streams, Subjects**
+- **Users & Roles** management (create, edit, suspend/reinstate)
+- **Audit Trail** — every create/update/login is logged with actor, IP and timestamp
+- **Student & guardian profiles** with tenant-scoped search and role-aware editing
+- **Academic enrolment history** linking learners to classes and academic years
+- **Admission workflow** from draft intake through documents, interview, decision, offer and conversion
+- **Teacher assignments** scoped by academic year, class and subject
+- **Daily attendance registers** with bulk marking, submission, locking and absence reports
+- **Conflict-aware weekly timetables** for classes and teachers
+- **Homework workflow** with attachments, deadlines, publication and closure
+- **Role-specific workspaces and server-side permissions** separating teaching from administration
+- **Django Admin** for trusted/support access
+- A branded, animated, responsive UI (sidebar + topbar on desktop, bottom nav
+  on mobile) using the crest's colour tokens and Poppins/Inter type
+
+## Quick start
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+python manage.py migrate         # only needed if db.sqlite3 is not included
+python manage.py seed_demo       # optional: loads demo school/classes/subjects
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000/ and sign in:
+
+| Username | Password          | Role                  |
+|----------|-------------------|------------------------|
+| admin    | ICA-Admin2026!    | School Administrator   |
+| k.owusu  | ICA-Demo2026!     | Teacher                |
+
+(Demo staff/parent accounts created by `seed_demo` use password `ICA-Demo2026!`.)
+
+**Change these credentials before any real deployment.**
+
+## Project layout
+
+```
+config/            settings, root urls, wsgi/asgi
+apps/
+  accounts/        custom User model, roles, login, user management
+  organisations/   School, Campus
+  academics/       AcademicYear, Term, EducationLevel, ClassRoom, Subject, GradeScale
+  audit/           AuditLog + middleware + log_action() helper
+  dashboard/       role-aware landing page
+  students/        student, guardian, emergency-contact and enrolment records
+  admissions/      applications, documents, interviews, decisions, offers and conversion
+  attendance/      daily registers, learner marks, submission and absence reporting
+templates/         base layout + one folder per app
+static/css/ica.css design tokens, components, animations
+```
+
+## Design system
+
+Colour tokens, fonts and layout rules follow SRS §9 exactly:
+
+- Primary Navy `#092A48`, Academy Blue `#1768B3`, Bright Cyan `#16C8D0`,
+  Academy Yellow `#F2E735`, Light Blue `#EAF6FC`
+- Headings in **Poppins**, body/interface in **Inter**
+- Collapsible sidebar + top bar on desktop; bottom navigation on mobile
+- Motion: staggered card entrances, animated login gradient, hover-lift cards,
+  toasts, skeleton/pulse states — all respecting `prefers-reduced-motion`
+
+## Current delivery boundary
+
+Phase 1, Phase 2 and the core Phase 3 academics and attendance workflows are
+available. Assessments, finance and the parent portal remain scheduled for
+later roadmap phases.
+
+## Notes
+
+- Uses SQLite locally and automatically switches to PostgreSQL when the
+  `DATABASE_URL` environment variable is present.
+- Production requires an environment-provided `SECRET_KEY`; Render generates
+  this automatically from `render.yaml`.
+
+## Continuous preview deployment on Render
+
+The repository includes a Render Blueprint that provisions a free Python web
+service and a free PostgreSQL database. Each push to the connected branch can
+trigger a fresh deployment.
+
+1. Push this directory to its own GitHub, GitLab, or Bitbucket repository.
+2. In Render, choose **New → Blueprint** and connect that repository.
+3. Keep the Blueprint path as `render.yaml` and apply it.
+4. Enter the prompted `DJANGO_SUPERUSER_USERNAME`,
+   `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` values.
+5. Wait for `/health/` to pass, then open the generated `.onrender.com` URL.
+
+Render runs `build.sh` on each deployment to install dependencies, collect
+static assets, and apply database migrations. Do not run `seed_demo` on the
+public deployment because its local demonstration credentials are documented.
+
+The free web tier has an ephemeral filesystem. PostgreSQL records persist, but
+uploaded photos and attachments do not survive every restart or deployment.
+Use a paid Render disk or object storage before relying on uploads in production.

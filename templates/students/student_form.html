@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{% if student %}Edit student{% else %}Add student{% endif %}{% endblock %}
+{% block page_title %}{% if student %}Edit {{ student.full_name }}{% else %}Add a student{% endif %}{% endblock %}
+{% block page_subtitle %}Create the learner's authoritative biodata record.{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="ica-card p-7 space-y-6 max-w-4xl animate-fade-up">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="ica-field-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+  <div>
+    <h2 class="font-display font-semibold mb-4">School placement</h2>
+    <div class="grid sm:grid-cols-3 gap-5">
+      {% include "partials/field.html" with field=form.school %}
+      {% include "partials/field.html" with field=form.campus %}
+      {% include "partials/field.html" with field=form.admission_number %}
+    </div>
+  </div>
+  <div class="border-t border-slate-100 pt-5">
+    <h2 class="font-display font-semibold mb-4">Personal information</h2>
+    <div class="grid sm:grid-cols-3 gap-5">
+      {% include "partials/field.html" with field=form.first_name %}
+      {% include "partials/field.html" with field=form.middle_name %}
+      {% include "partials/field.html" with field=form.last_name %}
+      {% include "partials/field.html" with field=form.date_of_birth %}
+      {% include "partials/field.html" with field=form.gender %}
+      {% include "partials/field.html" with field=form.photo %}
+    </div>
+  </div>
+  <div class="border-t border-slate-100 pt-5">
+    <h2 class="font-display font-semibold mb-4">Admission details</h2>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.admission_date %}
+      {% include "partials/field.html" with field=form.status %}
+      {% include "partials/field.html" with field=form.previous_school %}
+      {% include "partials/field.html" with field=form.address %}
+      <div class="sm:col-span-2">{% include "partials/field.html" with field=form.medical_notes %}</div>
+    </div>
+  </div>
+  <div class="flex justify-end gap-3 border-t border-slate-100 pt-5">
+    <a href="{% if student %}{% url 'students:student_detail' student.pk %}{% else %}{% url 'students:student_list' %}{% endif %}" class="ica-btn ica-btn-ghost">Cancel</a>
+    <button type="submit" class="ica-btn ica-btn-primary">Save student</button>
+  </div>
+</form>
+{% endblock %}

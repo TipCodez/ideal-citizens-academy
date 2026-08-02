@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}Edit user{% else %}Add user{% endif %}{% endblock %}
+{% block page_title %}{% if mode == "edit" %}Edit {{ user_obj.get_full_name|default:user_obj.username }}{% else %}Add a user{% endif %}{% endblock %}
+{% block page_subtitle %}Access is scoped to a role, school and campus (SRS §2.1).{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl animate-fade-up">
+  <form method="post" enctype="multipart/form-data" class="ica-card p-7 space-y-5">
+    {% csrf_token %}
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.first_name %}
+      {% include "partials/field.html" with field=form.last_name %}
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.role %}
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.phone %}
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.school %}
+      {% include "partials/field.html" with field=form.campus %}
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% include "partials/field.html" with field=form.password %}
+      {% include "partials/field.html" with field=form.confirm_password %}
+    </div>
+    <div class="flex gap-6">
+      <label class="flex items-center gap-2 text-sm font-medium">{{ form.is_active }} Active</label>
+      <label class="flex items-center gap-2 text-sm font-medium">{{ form.is_suspended }} Suspended</label>
+    </div>
+    <div class="flex justify-end gap-3 pt-2 border-t border-slate-50">
+      <a href="{% url 'accounts:user_list' %}" class="ica-btn ica-btn-ghost">Cancel</a>
+      <button type="submit" class="ica-btn ica-btn-primary">Save user</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

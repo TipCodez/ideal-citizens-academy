@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Terms{% endblock %}
+{% block page_title %}Terms{% endblock %}
+{% block page_subtitle %}Term containers within each academic year.{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ terms|length }} term{{ terms|length|pluralize }}</p>
+  <a href="{% url 'academics:term_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add term
+  </a>
+</div>
+
+<div class="ica-card overflow-x-auto animate-fade-up">
+  {% if terms %}
+  <table class="ica-table">
+    <thead><tr><th>Term</th><th>Academic Year</th><th>Dates</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for term in terms %}
+      <tr>
+        <td class="font-medium">{{ term.name }}</td>
+        <td>{{ term.academic_year.name }} <span class="text-slate-400">({{ term.academic_year.school.code }})</span></td>
+        <td class="text-slate-500">{{ term.start_date }} → {{ term.end_date }}</td>
+        <td>
+          {% if term.status == "active" %}<span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
+          {% elif term.status == "closed" %}<span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Closed</span>
+          {% else %}<span class="ica-badge ica-badge-info"><span class="ica-badge-dot"></span>Upcoming</span>{% endif %}
+        </td>
+        <td class="text-right"><a href="{% url 'academics:term_edit' term.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="ica-empty">
+    <p class="font-display font-semibold text-lg mb-1">No terms yet</p>
+    <p class="text-sm mb-4">Terms are created inside an academic year.</p>
+    <a href="{% url 'academics:term_create' %}" class="ica-btn ica-btn-primary">Add a term</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

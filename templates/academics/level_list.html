@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Education Levels{% endblock %}
+{% block page_title %}Education Levels{% endblock %}
+{% block page_subtitle %}Nursery, Kindergarten, Primary and JHS (SRS §3.1).{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5 animate-fade-up">
+  <p class="text-sm text-slate-500">{{ levels|length }} level{{ levels|length|pluralize }}</p>
+  <a href="{% url 'academics:level_create' %}" class="ica-btn ica-btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add level
+  </a>
+</div>
+
+{% if levels %}
+<div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4 stagger">
+  {% for level in levels %}
+  <div class="ica-card p-5">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background:#EAF6FC">
+      <span class="font-display font-bold" style="color:#1768B3">{{ level.order }}</span>
+    </div>
+    <h3 class="font-display font-semibold">{{ level.name }}</h3>
+    <p class="text-xs text-slate-500">{{ level.school.code }}</p>
+    <div class="mt-4 pt-3 border-t border-slate-50 flex justify-end">
+      <a href="{% url 'academics:level_edit' level.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="ica-card ica-empty animate-fade-up">
+  <p class="font-display font-semibold text-lg mb-1">No levels configured</p>
+  <p class="text-sm mb-4">Add Nursery, Kindergarten, Primary and JHS to get started.</p>
+  <a href="{% url 'academics:level_create' %}" class="ica-btn ica-btn-primary">Add a level</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+<div>
+  {% if field.label %}<label class="ica-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#C62828">*</span>{% endif %}</label>{% endif %}
+  {{ field }}
+  {% if field.help_text %}<p class="ica-help">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="ica-field-error">{{ field.errors.0 }}</p>{% endif %}
+</div>
