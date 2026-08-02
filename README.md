@@ -1,4 +1,7 @@
 # Ideal Citizens Academy — School Management System (ICA-SMS)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TipCodez/ideal-citizens-academy)
+
 ### Phase 3 — Academics and Attendance (in progress)
 
 This is the first delivery phase from the roadmap in the SRS (§16): the Django
