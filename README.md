@@ -117,8 +117,12 @@ Render's **Environment → Add from .env** option to import the variables. Never
 commit `.env.render`; it is excluded by `.gitignore`.
 
 Render runs `build.sh` on each deployment to install dependencies, collect
-static assets, and apply database migrations. Do not run `seed_demo` on the
-public deployment because its local demonstration credentials are documented.
+static assets, apply database migrations, and create or repair the bootstrap
+superuser when all three `DJANGO_SUPERUSER_*` variables are present. After the
+first successful sign-in, remove `DJANGO_SUPERUSER_PASSWORD` from Render so a
+later deployment cannot reset the administrator password. Do not run
+`seed_demo` on the public deployment because its local demonstration
+credentials are documented.
 
 The free Render web tier has an ephemeral filesystem. Neon records persist, but
 uploaded photos and attachments do not survive every restart or deployment.

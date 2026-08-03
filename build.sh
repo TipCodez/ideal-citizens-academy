@@ -9,3 +9,4 @@ if [[ -n "${MIGRATION_DATABASE_URL:-}" ]]; then
   export DATABASE_URL="$MIGRATION_DATABASE_URL"
 fi
 python manage.py migrate --no-input
+python manage.py bootstrap_superuser
