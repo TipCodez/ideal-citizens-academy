@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Assessments{% endblock %}
+{% block page_title %}Assessments &amp; results{% endblock %}
+{% block page_subtitle %}{% if request.user.role == 'parent' %}Published results for your linked children.{% else %}Plan assessments, capture scores, and publish verified results.{% endif %}{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><p class="text-sm text-slate-500">{{ assessments|length }} assessment{{ assessments|length|pluralize }} shown</p></div>
+    {% if can_manage %}<a href="{% url 'assessments:assessment_create' %}" class="ica-btn ica-btn-primary min-h-[44px]">New assessment</a>{% endif %}
+  </div>
+
+  <form method="get" class="ica-card p-4 grid sm:grid-cols-2 xl:grid-cols-5 gap-3" aria-label="Assessment filters">
+    <div><label for="term-filter" class="ica-label">Term</label><select id="term-filter" name="term" class="ica-input"><option value="">All terms</option>{% for term in terms %}<option value="{{ term.pk }}" {% if term_id == term.pk|stringformat:'s' %}selected{% endif %}>{{ term }}</option>{% endfor %}</select></div>
+    <div><label for="class-filter" class="ica-label">Class</label><select id="class-filter" name="classroom" class="ica-input"><option value="">All classes</option>{% for classroom in classrooms %}<option value="{{ classroom.pk }}" {% if classroom_id == classroom.pk|stringformat:'s' %}selected{% endif %}>{{ classroom.name }}</option>{% endfor %}</select></div>
+    <div><label for="subject-filter" class="ica-label">Subject</label><select id="subject-filter" name="subject" class="ica-input"><option value="">All subjects</option>{% for subject in subjects %}<option value="{{ subject.pk }}" {% if subject_id == subject.pk|stringformat:'s' %}selected{% endif %}>{{ subject.name }}</option>{% endfor %}</select></div>
+    <div><label for="status-filter" class="ica-label">Status</label><select id="status-filter" name="status" class="ica-input"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="flex items-end gap-2"><button class="ica-btn ica-btn-primary min-h-[44px] flex-1">Apply</button><a href="{% url 'assessments:assessment_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Clear</a></div>
+  </form>
+
+  <div class="ica-card overflow-x-auto">
+    {% if assessments %}
+    <table class="ica-table min-w-[820px]">
+      <thead><tr><th>Assessment</th><th>Class &amp; subject</th><th>Date</th><th>Teacher</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for assessment in assessments %}<tr>
+        <td><a href="{% url 'assessments:assessment_detail' assessment.pk %}" class="font-semibold hover:underline" style="color:#1768B3">{{ assessment.title }}</a><p class="text-xs text-slate-500 mt-1">{{ assessment.get_kind_display }} · {{ assessment.max_score|floatformat:2 }} marks</p></td>
+        <td><span class="font-medium">{{ assessment.classroom.name }}</span><p class="text-xs text-slate-500 mt-1">{{ assessment.subject.name }} · {{ assessment.term.name }}</p></td>
+        <td>{{ assessment.assessment_date|date:"j M Y" }}</td>
+        <td>{{ assessment.teacher|default:"—" }}</td>
+        <td><span class="ica-badge {% if assessment.status == 'published' %}ica-badge-success{% else %}ica-badge-warning{% endif %}">{{ assessment.get_status_display }}</span></td>
+        <td class="text-right"><a href="{% url 'assessments:assessment_detail' assessment.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm min-h-[44px]">View</a></td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<div class="ica-empty"><p class="font-display font-semibold text-lg mb-1">No assessments found</p><p class="text-sm">{% if can_manage %}Create an assessment or adjust the filters.{% else %}Published results will appear here when available.{% endif %}</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+

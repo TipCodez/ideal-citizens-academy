@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }}{% endblock %}
+{% block page_title %}{{ assessment.title }}{% endblock %}
+{% block page_subtitle %}{{ assessment.subject.name }} · {{ assessment.classroom.name }} · {{ assessment.term }}{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="{% url 'assessments:assessment_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Back to assessments</a>
+    {% if can_manage %}<div class="flex flex-wrap gap-2">
+      {% if assessment.status == 'draft' %}<a href="{% url 'assessments:assessment_edit' assessment.pk %}" class="ica-btn ica-btn-ghost min-h-[44px]">Edit setup</a><a href="{% url 'assessments:score_entry' assessment.pk %}" class="ica-btn ica-btn-primary min-h-[44px]">Enter scores</a><form method="post" action="{% url 'assessments:assessment_publish' assessment.pk %}">{% csrf_token %}<button class="ica-btn min-h-[44px]" style="background:#168B4B;color:white">Publish results</button></form>{% elif can_reopen %}<form method="post" action="{% url 'assessments:assessment_reopen' assessment.pk %}">{% csrf_token %}<button class="ica-btn ica-btn-ghost min-h-[44px]">Reopen for corrections</button></form>{% endif %}
+    </div>{% endif %}
+  </div>
+
+  <section class="grid sm:grid-cols-2 xl:grid-cols-5 gap-4" aria-label="Assessment summary">
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Status</p><p class="font-display font-semibold mt-2">{{ assessment.get_status_display }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Learners</p><p class="font-display text-2xl font-semibold mt-1">{{ counts.total }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Graded</p><p class="font-display text-2xl font-semibold mt-1">{{ counts.graded }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Pending / absent</p><p class="font-display text-2xl font-semibold mt-1">{{ counts.pending }} / {{ counts.absent }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Class average</p><p class="font-display text-2xl font-semibold mt-1">{% if average_percentage is not None %}{{ average_percentage|floatformat:1 }}%{% else %}—{% endif %}</p></div>
+  </section>
+
+  <section class="ica-card p-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+    <div><p class="text-xs text-slate-500">Type</p><p class="font-semibold mt-1">{{ assessment.get_kind_display }}</p></div><div><p class="text-xs text-slate-500">Date</p><p class="font-semibold mt-1">{{ assessment.assessment_date|date:"j M Y" }}</p></div><div><p class="text-xs text-slate-500">Maximum score</p><p class="font-semibold mt-1">{{ assessment.max_score|floatformat:2 }}</p></div><div><p class="text-xs text-slate-500">Grade scale</p><p class="font-semibold mt-1">{{ assessment.grade_scale|default:"Percentage only" }}</p></div>
+    {% if assessment.instructions %}<div class="sm:col-span-2 lg:col-span-4 border-t border-slate-100 pt-4"><p class="text-xs text-slate-500">Instructions</p><p class="mt-1 leading-6">{{ assessment.instructions|linebreaksbr }}</p></div>{% endif %}
+  </section>
+
+  <div class="ica-card overflow-x-auto">
+    {% if scores %}<table class="ica-table min-w-[760px]"><thead><tr><th>Learner</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Remark / comment</th></tr></thead><tbody>{% for item in scores %}<tr><td><p class="font-semibold">{{ item.student.full_name }}</p><p class="text-xs text-slate-500">{{ item.student.admission_number }}</p></td><td>{% if item.is_absent %}<span class="ica-badge ica-badge-warning">Absent</span>{% elif item.score is not None %}{{ item.score|floatformat:2 }} / {{ assessment.max_score|floatformat:2 }}{% else %}<span class="text-slate-400">Pending</span>{% endif %}</td><td>{% if item.percentage is not None %}{{ item.percentage|floatformat:1 }}%{% else %}—{% endif %}</td><td>{% if item.grade %}<span class="ica-badge ica-badge-success">{{ item.grade }}</span>{% else %}—{% endif %}</td><td>{{ item.grade_remark|default:item.comment|default:"—" }}{% if item.grade_remark and item.comment %}<p class="text-xs text-slate-500 mt-1">{{ item.comment }}</p>{% endif %}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="ica-empty"><p class="font-semibold">No learner results</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+

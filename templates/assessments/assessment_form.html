@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if assessment %}Edit assessment{% else %}New assessment{% endif %}{% endblock %}
+{% block page_title %}{% if assessment %}Edit assessment{% else %}Create assessment{% endif %}{% endblock %}
+{% block page_subtitle %}Define the class, subject, marking total, and optional grading scale.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card p-6 md:p-7 space-y-6 max-w-5xl" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% include "partials/field.html" with field=form.school %}
+    {% include "partials/field.html" with field=form.term %}
+    {% include "partials/field.html" with field=form.classroom %}
+    {% include "partials/field.html" with field=form.subject %}
+    {% include "partials/field.html" with field=form.teacher %}
+    {% include "partials/field.html" with field=form.kind %}
+    <div class="sm:col-span-2">{% include "partials/field.html" with field=form.title %}</div>
+    {% include "partials/field.html" with field=form.assessment_date %}
+    {% include "partials/field.html" with field=form.max_score %}
+    <div class="sm:col-span-2">{% include "partials/field.html" with field=form.grade_scale %}</div>
+    <div class="sm:col-span-2 lg:col-span-3">{% include "partials/field.html" with field=form.instructions %}</div>
+  </div>
+  <div class="rounded-lg p-4 text-sm leading-6" style="background:#EAF6FC;color:#092A48">Saving keeps results in draft. Active learners in the selected class are added to the score sheet automatically.</div>
+  <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% if assessment %}{% url 'assessments:assessment_detail' assessment.pk %}{% else %}{% url 'assessments:assessment_list' %}{% endif %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button type="submit" class="ica-btn ica-btn-primary min-h-[44px]">{% if assessment %}Save changes{% else %}Create and enter scores{% endif %}</button></div>
+</form>
+{% endblock %}
+

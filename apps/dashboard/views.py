@@ -9,6 +9,7 @@ from apps.accounts.models import User
 from apps.admissions.models import AdmissionApplication
 from apps.audit.models import AuditLog
 from apps.attendance.models import AttendanceRecord, AttendanceSession
+from apps.assessments.models import Assessment
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student
 
@@ -34,6 +35,7 @@ def _teacher_dashboard(request, today):
     homework = HomeworkAssignment.objects.filter(
         school_id=user.school_id, teacher=user, status=HomeworkAssignment.Status.PUBLISHED
     ).select_related("classroom", "subject").order_by("due_at")
+    assessments = Assessment.objects.filter(school_id=user.school_id, teacher=user)
     active_year = AcademicYear.objects.filter(school_id=user.school_id, status="active").first()
     context = {
         "dashboard_kind": "teacher",
@@ -44,6 +46,7 @@ def _teacher_dashboard(request, today):
             "today_lessons": lessons.count(),
             "draft_registers": today_sessions.filter(status="draft").count(),
             "published_homework": homework.count(),
+            "draft_assessments": assessments.filter(status=Assessment.Status.DRAFT).count(),
         },
         "my_classes": classes.select_related("level", "campus")[:6],
         "today_lessons": lessons.order_by("start_time"),
@@ -83,6 +86,7 @@ def _role_dashboard(request, today):
 
     if user.role == "headteacher":
         applications = AdmissionApplication.objects.filter(school_id=school_id)
+        assessments = Assessment.objects.filter(school_id=school_id)
         base.update(
             workspace_title="Leadership overview",
             workspace_subtitle="Monitor academic delivery, admissions, and daily attendance.",
@@ -90,12 +94,13 @@ def _role_dashboard(request, today):
                 {"label": "Active learners", "value": Student.objects.filter(school_id=school_id, status="active").count()},
                 {"label": "Pending admissions", "value": applications.filter(status__in=["submitted", "under_review", "waitlisted"]).count()},
                 {"label": "Today's absences", "value": AttendanceRecord.objects.filter(session__school_id=school_id, session__date=today, status="absent").count()},
-                {"label": "Active classes", "value": ClassRoom.objects.filter(school_id=school_id, is_active=True).count()},
+                {"label": "Published results", "value": assessments.filter(status=Assessment.Status.PUBLISHED).count()},
             ],
             actions=[
                 _action("Attendance overview", "attendance:session_list", "Review today's class registers."),
                 _action("Admissions queue", "admissions:application_list", "Review pending applications and decisions."),
                 _action("School timetable", "academics:timetable_list", "Review the current teaching schedule."),
+                _action("Assessment results", "assessments:assessment_list", "Monitor draft and published assessment results."),
                 _action("Audit trail", "audit:audit_list", "Review security and change history."),
             ],
             recent_items=AuditLog.objects.filter(Q(actor__school_id=school_id) | Q(actor__isnull=True)).select_related("actor")[:6],
@@ -110,11 +115,13 @@ def _role_dashboard(request, today):
                 {"label": "Subjects", "value": Subject.objects.filter(school_id=school_id).count()},
                 {"label": "Scheduled lessons", "value": TimetableEntry.objects.filter(school_id=school_id, is_active=True).count()},
                 {"label": "Published homework", "value": HomeworkAssignment.objects.filter(school_id=school_id, status="published").count()},
+                {"label": "Draft assessments", "value": Assessment.objects.filter(school_id=school_id, status="draft").count()},
             ],
             actions=[
                 _action("Teacher assignments", "academics:teacher_assignment_list", "Allocate teachers to classes and subjects."),
                 _action("Manage timetable", "academics:timetable_list", "Plan and review lesson schedules."),
                 _action("Homework", "academics:homework_list", "Review assigned learning work."),
+                _action("Assessments", "assessments:assessment_list", "Create assessments and verify result publication."),
                 _action("Attendance", "attendance:session_list", "Monitor class attendance registers."),
             ],
         )
@@ -155,6 +162,11 @@ def _role_dashboard(request, today):
         children = Student.objects.filter(guardian_links__guardian__user=user).distinct()
         classroom_ids = Enrollment.objects.filter(student__in=children, status="active").values_list("classroom_id", flat=True)
         homework = HomeworkAssignment.objects.filter(classroom_id__in=classroom_ids, status="published").select_related("classroom", "subject")
+        results = Assessment.objects.filter(
+            scores__student__guardian_links__guardian__user=user,
+            scores__student__guardian_links__receives_academic_updates=True,
+            status=Assessment.Status.PUBLISHED,
+        ).distinct()
         base.update(
             workspace_title="Family portal",
             workspace_subtitle="Follow your children's classes, homework, and school information.",
@@ -162,12 +174,13 @@ def _role_dashboard(request, today):
                 {"label": "My children", "value": children.count()},
                 {"label": "Active enrolments", "value": Enrollment.objects.filter(student__in=children, status="active").count()},
                 {"label": "Published homework", "value": homework.count()},
-                {"label": "Due soon", "value": homework.filter(due_at__gte=timezone.now()).count()},
+                {"label": "Published results", "value": results.count()},
             ],
             actions=[
                 _action("My children", "students:student_list", "View linked learner records."),
                 _action("Class timetable", "academics:timetable_list", "See lessons for your children's classes."),
                 _action("Homework", "academics:homework_list", "Review published assignments and due dates."),
+                _action("Assessment results", "assessments:assessment_list", "View published results for your linked children."),
                 _action("My profile", "accounts:profile", "Review your portal account."),
             ],
             parent_homework=homework.order_by("due_at")[:6],
@@ -214,6 +227,7 @@ def home(request):
     attendance_records = _school_scope(request.user, AttendanceRecord.objects.all(), field="session__school_id")
     lessons = _school_scope(request.user, TimetableEntry.objects.all())
     homework = _school_scope(request.user, HomeworkAssignment.objects.all())
+    assessments = _school_scope(request.user, Assessment.objects.all())
 
     stats = {
         "schools": schools.count(),
@@ -235,6 +249,7 @@ def home(request):
         "today_absences": attendance_records.filter(session__date=today, status="absent").count(),
         "scheduled_lessons": lessons.filter(is_active=True).count(),
         "published_homework": homework.filter(status="published").count(),
+        "published_assessments": assessments.filter(status=Assessment.Status.PUBLISHED).count(),
     }
     logs = AuditLog.objects.select_related("actor")
     if not (request.user.is_superuser or request.user.role == "super_admin"):

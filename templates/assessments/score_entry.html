@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Enter scores{% endblock %}
+{% block page_title %}Enter scores{% endblock %}
+{% block page_subtitle %}{{ assessment.title }} · {{ assessment.classroom.name }} · maximum {{ assessment.max_score|floatformat:2 }} marks{% endblock %}
+{% block content %}
+<form method="post" class="space-y-5" novalidate>{% csrf_token %}
+  <div class="ica-card p-4 flex flex-wrap items-center justify-between gap-3"><div><p class="font-semibold">{{ assessment.subject.name }}</p><p class="text-sm text-slate-500 mt-1">Leave a score blank to keep it pending, or mark the learner absent.</p></div><div class="flex gap-2"><a href="{% url 'assessments:assessment_detail' assessment.pk %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button type="submit" class="ica-btn ica-btn-primary min-h-[44px]">Save all scores</button></div></div>
+  <div class="ica-card overflow-x-auto">
+    {% if scores %}<table class="ica-table min-w-[820px]"><thead><tr><th class="w-12">#</th><th>Learner</th><th class="w-40">Score</th><th class="w-28">Absent</th><th>Comment</th></tr></thead><tbody>{% for item in scores %}<tr x-data="{ absent: {{ item.is_absent|yesno:'true,false' }} }"><td>{{ forloop.counter }}</td><td><label for="score-{{ item.pk }}" class="font-semibold">{{ item.student.full_name }}</label><p class="text-xs text-slate-500">{{ item.student.admission_number }}</p></td><td><input id="score-{{ item.pk }}" name="score_{{ item.pk }}" type="number" min="0" max="{{ assessment.max_score }}" step="0.01" value="{% if item.score is not None %}{{ item.score }}{% endif %}" class="ica-input min-h-[44px]" :disabled="absent" aria-describedby="score-help-{{ item.pk }}"><span id="score-help-{{ item.pk }}" class="sr-only">Maximum {{ assessment.max_score }} marks</span></td><td><label class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer"><input type="checkbox" name="absent_{{ item.pk }}" class="ica-checkbox" x-model="absent"><span class="text-sm">Absent</span></label></td><td><input name="comment_{{ item.pk }}" value="{{ item.comment }}" maxlength="255" class="ica-input min-h-[44px]" aria-label="Comment for {{ item.student.full_name }}" placeholder="Optional note"></td></tr>{% endfor %}</tbody></table>{% else %}<div class="ica-empty"><p class="font-semibold">No active learners found</p><p class="text-sm">Add active enrolments for this class and academic year first.</p></div>{% endif %}
+  </div>
+  {% if scores %}<div class="flex justify-end"><button type="submit" class="ica-btn ica-btn-primary min-h-[44px]">Save all scores</button></div>{% endif %}
+</form>
+{% endblock %}
+

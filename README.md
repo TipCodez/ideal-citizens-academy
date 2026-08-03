@@ -2,7 +2,7 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TipCodez/ideal-citizens-academy)
 
-### Phase 3 — Academics and Attendance (in progress)
+### Phase 4 — Assessments and Results (first slice)
 
 This is the first delivery phase from the roadmap in the SRS (§16): the Django
 project skeleton, accounts & roles, school/campus configuration, academic
@@ -25,6 +25,8 @@ built to the brand palette and typography in SRS §9.
 - **Daily attendance registers** with bulk marking, submission, locking and absence reports
 - **Conflict-aware weekly timetables** for classes and teachers
 - **Homework workflow** with attachments, deadlines, publication and closure
+- **Assessment workflow** with assigned-teacher setup, bulk score entry, grade calculation, publication and controlled reopening
+- **Parent result access** limited to published assessments for linked children
 - **Role-specific workspaces and server-side permissions** separating teaching from administration
 - **Django Admin** for trusted/support access
 - A branded, animated, responsive UI (sidebar + topbar on desktop, bottom nav
@@ -66,6 +68,7 @@ apps/
   students/        student, guardian, emergency-contact and enrolment records
   admissions/      applications, documents, interviews, decisions, offers and conversion
   attendance/      daily registers, learner marks, submission and absence reporting
+  assessments/     assessment setup, score capture, grading and result publication
 templates/         base layout + one folder per app
 static/css/ica.css design tokens, components, animations
 ```
@@ -83,9 +86,9 @@ Colour tokens, fonts and layout rules follow SRS §9 exactly:
 
 ## Current delivery boundary
 
-Phase 1, Phase 2 and the core Phase 3 academics and attendance workflows are
-available. Assessments, finance and the parent portal remain scheduled for
-later roadmap phases.
+Phase 1, Phase 2, the core Phase 3 academics and attendance workflows, and the
+first Phase 4 assessment/results slice are available. Broader report cards,
+finance, and the remaining parent-portal modules are scheduled next.
 
 ## Notes
 
@@ -101,12 +104,11 @@ service connected to a Neon PostgreSQL database. Each push to the connected
 branch can trigger a fresh deployment.
 
 1. In Neon, create a project and open its **Connect** dialog.
-2. Copy the pooled connection string (hostname contains `-pooler`) and the
-   direct connection string (pooling disabled). Keep the SSL query parameters.
+2. Copy the pooled connection string (hostname contains `-pooler`). Keep the
+   SSL query parameters.
 3. In Render, choose **New → Blueprint** and connect this repository.
 4. Keep the Blueprint path as `render.yaml` and apply it.
-5. Enter the pooled URL as `DATABASE_URL` and the direct URL as
-   `MIGRATION_DATABASE_URL` when prompted.
+5. Enter the pooled URL as `DATABASE_URL` when prompted.
 6. Enter the prompted `DJANGO_SUPERUSER_USERNAME`,
    `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` values.
 7. Wait for `/health/` to pass, then open the generated `.onrender.com` URL.
@@ -117,7 +119,7 @@ Render's **Environment → Add from .env** option to import the variables. Never
 commit `.env.render`; it is excluded by `.gitignore`.
 
 Render runs `build.sh` on each deployment to install dependencies, collect
-static assets, apply database migrations, and create or repair the bootstrap
+static assets, apply database migrations through `DATABASE_URL`, and create or repair the bootstrap
 superuser when all three `DJANGO_SUPERUSER_*` variables are present. After the
 first successful sign-in, remove `DJANGO_SUPERUSER_PASSWORD` from Render so a
 later deployment cannot reset the administrator password. Do not run
