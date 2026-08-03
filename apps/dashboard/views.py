@@ -9,7 +9,7 @@ from apps.accounts.models import User
 from apps.admissions.models import AdmissionApplication
 from apps.audit.models import AuditLog
 from apps.attendance.models import AttendanceRecord, AttendanceSession
-from apps.assessments.models import Assessment
+from apps.assessments.models import Assessment, ReportCard
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student
 
@@ -101,6 +101,7 @@ def _role_dashboard(request, today):
                 _action("Admissions queue", "admissions:application_list", "Review pending applications and decisions."),
                 _action("School timetable", "academics:timetable_list", "Review the current teaching schedule."),
                 _action("Assessment results", "assessments:assessment_list", "Monitor draft and published assessment results."),
+                _action("Report cards", "assessments:report_list", "Review and publish term report cards."),
                 _action("Audit trail", "audit:audit_list", "Review security and change history."),
             ],
             recent_items=AuditLog.objects.filter(Q(actor__school_id=school_id) | Q(actor__isnull=True)).select_related("actor")[:6],
@@ -122,6 +123,7 @@ def _role_dashboard(request, today):
                 _action("Manage timetable", "academics:timetable_list", "Plan and review lesson schedules."),
                 _action("Homework", "academics:homework_list", "Review assigned learning work."),
                 _action("Assessments", "assessments:assessment_list", "Create assessments and verify result publication."),
+                _action("Report cards", "assessments:report_list", "Prepare and review learner term reports."),
                 _action("Attendance", "attendance:session_list", "Monitor class attendance registers."),
             ],
         )
@@ -167,6 +169,11 @@ def _role_dashboard(request, today):
             scores__student__guardian_links__receives_academic_updates=True,
             status=Assessment.Status.PUBLISHED,
         ).distinct()
+        reports = ReportCard.objects.filter(
+            student__guardian_links__guardian__user=user,
+            student__guardian_links__receives_academic_updates=True,
+            status=ReportCard.Status.PUBLISHED,
+        ).distinct()
         base.update(
             workspace_title="Family portal",
             workspace_subtitle="Follow your children's classes, homework, and school information.",
@@ -174,13 +181,14 @@ def _role_dashboard(request, today):
                 {"label": "My children", "value": children.count()},
                 {"label": "Active enrolments", "value": Enrollment.objects.filter(student__in=children, status="active").count()},
                 {"label": "Published homework", "value": homework.count()},
-                {"label": "Published results", "value": results.count()},
+                {"label": "Published reports", "value": reports.count()},
             ],
             actions=[
                 _action("My children", "students:student_list", "View linked learner records."),
                 _action("Class timetable", "academics:timetable_list", "See lessons for your children's classes."),
                 _action("Homework", "academics:homework_list", "Review published assignments and due dates."),
                 _action("Assessment results", "assessments:assessment_list", "View published results for your linked children."),
+                _action("Term report cards", "assessments:report_list", "Open published academic and attendance summaries."),
                 _action("My profile", "accounts:profile", "Review your portal account."),
             ],
             parent_homework=homework.order_by("due_at")[:6],

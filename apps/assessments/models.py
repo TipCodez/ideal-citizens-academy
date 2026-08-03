@@ -142,3 +142,84 @@ class AssessmentScore(TimeStampedModel):
     def grade_remark(self):
         boundary = self.grade_boundary
         return boundary.remark if boundary else ""
+
+
+class ReportCard(TimeStampedModel):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    school = models.ForeignKey("organisations.School", on_delete=models.CASCADE, related_name="report_cards")
+    term = models.ForeignKey("academics.Term", on_delete=models.PROTECT, related_name="report_cards")
+    classroom = models.ForeignKey("academics.ClassRoom", on_delete=models.PROTECT, related_name="report_cards")
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="report_cards")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    teacher_comment = models.TextField(blank=True)
+    headteacher_comment = models.TextField(blank=True)
+    attendance_total = models.PositiveSmallIntegerField(default=0)
+    attendance_present = models.PositiveSmallIntegerField(default=0)
+    attendance_absent = models.PositiveSmallIntegerField(default=0)
+    attendance_late = models.PositiveSmallIntegerField(default=0)
+    attendance_excused = models.PositiveSmallIntegerField(default=0)
+    published_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="published_report_cards"
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-term__academic_year__start_date", "classroom__name", "student__last_name", "student__first_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["term", "student"], name="unique_student_term_report_card")
+        ]
+        indexes = [models.Index(fields=["school", "term", "classroom", "status"])]
+
+    def __str__(self):
+        return f"{self.student.full_name} - {self.term} report"
+
+    def clean(self):
+        errors = {}
+        related = [
+            ("term", self.term_id and self.term.academic_year.school_id),
+            ("classroom", self.classroom_id and self.classroom.school_id),
+            ("student", self.student_id and self.student.school_id),
+        ]
+        for field, school_id in related:
+            if school_id and self.school_id and school_id != self.school_id:
+                errors[field] = f"{field.title()} must belong to the selected school."
+        if self.classroom_id and self.student_id and self.classroom.campus_id != self.student.campus_id:
+            errors["classroom"] = "Class must belong to the student's campus."
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def overall_average(self):
+        values = [item.average_percentage for item in self.subject_results.all()]
+        if not values:
+            return None
+        return (sum(values, Decimal("0")) / len(values)).quantize(Decimal("0.01"))
+
+    @property
+    def attendance_percentage(self):
+        countable_total = self.attendance_total - self.attendance_excused
+        if not countable_total:
+            return None
+        attended = self.attendance_present + self.attendance_late
+        return (Decimal(attended) / Decimal(countable_total) * Decimal("100")).quantize(Decimal("0.01"))
+
+
+class ReportSubjectResult(TimeStampedModel):
+    report_card = models.ForeignKey(ReportCard, on_delete=models.CASCADE, related_name="subject_results")
+    subject = models.ForeignKey("academics.Subject", on_delete=models.PROTECT, related_name="report_results")
+    assessment_count = models.PositiveSmallIntegerField(default=0)
+    average_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    grade = models.CharField(max_length=5, blank=True)
+    remark = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        ordering = ["subject__name"]
+        constraints = [
+            models.UniqueConstraint(fields=["report_card", "subject"], name="unique_report_card_subject")
+        ]
+
+    def __str__(self):
+        return f"{self.report_card.student.full_name} - {self.subject.name}: {self.average_percentage}%"

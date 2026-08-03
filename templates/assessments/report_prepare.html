@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Prepare report cards{% endblock %}
+{% block page_title %}Prepare report cards{% endblock %}
+{% block page_subtitle %}Generate or refresh draft reports from published assessments and attendance.{% endblock %}
+{% block content %}
+<div class="max-w-3xl space-y-5">
+  <section class="ica-card p-5" style="background:linear-gradient(135deg,rgba(23,104,179,.08),rgba(22,200,208,.06))"><h2 class="font-display font-semibold" style="color:#092A48">Before preparing reports</h2><ul class="mt-3 space-y-2 text-sm leading-6 text-slate-600"><li>• Publish the assessments that should contribute to subject averages.</li><li>• Submit or lock attendance registers that should appear in the term summary.</li><li>• Published report cards are protected and will not be changed by this action.</li></ul></section>
+  <form method="post" class="ica-card p-6 md:p-7 space-y-6" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}<div class="grid sm:grid-cols-2 gap-5">{% include "partials/field.html" with field=form.term %}{% include "partials/field.html" with field=form.classroom %}</div><div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'assessments:report_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button class="ica-btn ica-btn-primary min-h-[44px]">Generate draft reports</button></div></form>
+</div>
+{% endblock %}
+

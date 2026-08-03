@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from apps.academics.models import ClassRoom, GradeScale, Subject, TeacherAssignment, Term
 
-from .models import Assessment
+from .models import Assessment, ReportCard
 
 
 TEXT = "ica-input"
@@ -78,3 +78,44 @@ class AssessmentForm(forms.ModelForm):
             self.fields["teacher"].queryset = self.fields["teacher"].queryset.filter(pk=user.pk)
             self.fields["teacher"].initial = user.pk
 
+
+class ReportBatchForm(forms.Form):
+    term = forms.ModelChoiceField(queryset=Term.objects.none(), widget=forms.Select(attrs={"class": TEXT}))
+    classroom = forms.ModelChoiceField(queryset=ClassRoom.objects.none(), widget=forms.Select(attrs={"class": TEXT}))
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not user:
+            return
+        if user.is_superuser or user.role == "super_admin":
+            self.fields["term"].queryset = Term.objects.select_related("academic_year")
+            self.fields["classroom"].queryset = ClassRoom.objects.filter(is_active=True)
+            return
+        self.fields["term"].queryset = Term.objects.filter(academic_year__school_id=user.school_id).select_related("academic_year")
+        classrooms = ClassRoom.objects.filter(school_id=user.school_id, is_active=True)
+        if user.role in {"teacher", "class_teacher"}:
+            classrooms = classrooms.filter(class_teacher=user)
+        self.fields["classroom"].queryset = classrooms
+
+    def clean(self):
+        cleaned = super().clean()
+        term = cleaned.get("term")
+        classroom = cleaned.get("classroom")
+        if term and classroom and term.academic_year.school_id != classroom.school_id:
+            raise forms.ValidationError("The selected term and class must belong to the same school.")
+        return cleaned
+
+
+class ReportCommentForm(forms.ModelForm):
+    class Meta:
+        model = ReportCard
+        fields = ["teacher_comment", "headteacher_comment"]
+        widgets = {
+            "teacher_comment": forms.Textarea(attrs={"class": TEXT, "rows": 5, "placeholder": "Summarise progress, strengths, and next steps."}),
+            "headteacher_comment": forms.Textarea(attrs={"class": TEXT, "rows": 5, "placeholder": "Optional leadership comment."}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user and not (user.is_superuser or user.role in {"super_admin", "admin", "headteacher", "academic_officer"}):
+            self.fields.pop("headteacher_comment")

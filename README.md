@@ -2,7 +2,7 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TipCodez/ideal-citizens-academy)
 
-### Phase 4 — Assessments and Results (first slice)
+### Phase 4 — Assessments, Results and Report Cards
 
 This is the first delivery phase from the roadmap in the SRS (§16): the Django
 project skeleton, accounts & roles, school/campus configuration, academic
@@ -27,6 +27,8 @@ built to the brand palette and typography in SRS §9.
 - **Homework workflow** with attachments, deadlines, publication and closure
 - **Assessment workflow** with assigned-teacher setup, bulk score entry, grade calculation, publication and controlled reopening
 - **Parent result access** limited to published assessments for linked children
+- **Term report cards** aggregating published subject averages, grades, attendance and staff comments
+- **Protected publication snapshots** with class-teacher preparation, leadership approval, parent privacy and print layout
 - **Role-specific workspaces and server-side permissions** separating teaching from administration
 - **Django Admin** for trusted/support access
 - A branded, animated, responsive UI (sidebar + topbar on desktop, bottom nav
@@ -68,7 +70,7 @@ apps/
   students/        student, guardian, emergency-contact and enrolment records
   admissions/      applications, documents, interviews, decisions, offers and conversion
   attendance/      daily registers, learner marks, submission and absence reporting
-  assessments/     assessment setup, score capture, grading and result publication
+  assessments/     assessment setup, grading, result publication and term report cards
 templates/         base layout + one folder per app
 static/css/ica.css design tokens, components, animations
 ```
@@ -87,8 +89,8 @@ Colour tokens, fonts and layout rules follow SRS §9 exactly:
 ## Current delivery boundary
 
 Phase 1, Phase 2, the core Phase 3 academics and attendance workflows, and the
-first Phase 4 assessment/results slice are available. Broader report cards,
-finance, and the remaining parent-portal modules are scheduled next.
+Phase 4 assessment/results/report-card workflows are available. Finance and
+the remaining parent-portal modules are scheduled next.
 
 ## Notes
 

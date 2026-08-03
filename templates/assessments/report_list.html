@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Report cards{% endblock %}
+{% block page_title %}Term report cards{% endblock %}
+{% block page_subtitle %}{% if request.user.role == 'parent' %}Published term reports for your linked children.{% else %}Prepare, review, and publish learner progress reports.{% endif %}{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1" aria-label="Results navigation"><a href="{% url 'assessments:assessment_list' %}" class="ica-btn ica-btn-ghost ica-btn-sm min-h-[44px]">Assessments</a><a href="{% url 'assessments:report_list' %}" class="ica-btn ica-btn-primary ica-btn-sm min-h-[44px]" aria-current="page">Report cards</a></div>
+    {% if can_prepare %}<a href="{% url 'assessments:report_prepare' %}" class="ica-btn ica-btn-primary min-h-[44px]">Prepare reports</a>{% endif %}
+  </div>
+
+  <form method="get" class="ica-card p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3" aria-label="Report card filters">
+    <div><label for="report-term" class="ica-label">Term</label><select id="report-term" name="term" class="ica-input"><option value="">All terms</option>{% for term in terms %}<option value="{{ term.pk }}" {% if term_id == term.pk|stringformat:'s' %}selected{% endif %}>{{ term }}</option>{% endfor %}</select></div>
+    <div><label for="report-class" class="ica-label">Class</label><select id="report-class" name="classroom" class="ica-input"><option value="">All classes</option>{% for classroom in classrooms %}<option value="{{ classroom.pk }}" {% if classroom_id == classroom.pk|stringformat:'s' %}selected{% endif %}>{{ classroom.name }}</option>{% endfor %}</select></div>
+    <div><label for="report-status" class="ica-label">Status</label><select id="report-status" name="status" class="ica-input"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="flex items-end gap-2"><button class="ica-btn ica-btn-primary min-h-[44px] flex-1">Apply</button><a href="{% url 'assessments:report_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Clear</a></div>
+  </form>
+
+  <div class="ica-card overflow-x-auto">
+    {% if reports %}<table class="ica-table min-w-[800px]"><thead><tr><th>Learner</th><th>Term &amp; class</th><th>Subjects</th><th>Overall average</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>{% for report in reports %}<tr><td><a href="{% url 'assessments:report_detail' report.pk %}" class="font-semibold hover:underline" style="color:#1768B3">{{ report.student.full_name }}</a><p class="text-xs text-slate-500 mt-1">{{ report.student.admission_number }}</p></td><td><span class="font-medium">{{ report.term.name }}</span><p class="text-xs text-slate-500 mt-1">{{ report.term.academic_year.name }} · {{ report.classroom.name }}</p></td><td>{{ report.subject_results.count }}</td><td>{% if report.overall_average is not None %}{{ report.overall_average|floatformat:1 }}%{% else %}—{% endif %}</td><td><span class="ica-badge {% if report.status == 'published' %}ica-badge-success{% else %}ica-badge-warning{% endif %}">{{ report.get_status_display }}</span></td><td class="text-right"><a href="{% url 'assessments:report_detail' report.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm min-h-[44px]">Open</a></td></tr>{% endfor %}</tbody></table>{% else %}<div class="ica-empty"><p class="font-display font-semibold text-lg mb-1">No report cards found</p><p class="text-sm">{% if can_prepare %}Prepare reports after publishing assessments for a class and term.{% else %}Published report cards will appear here when available.{% endif %}</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+

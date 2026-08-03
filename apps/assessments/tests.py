@@ -16,10 +16,12 @@ from apps.academics.models import (
     Term,
 )
 from apps.accounts.models import User
+from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student, StudentGuardian
 
-from .models import Assessment, AssessmentScore
+from .models import Assessment, AssessmentScore, ReportCard, ReportSubjectResult
+from .services import generate_report_cards
 
 
 class AssessmentWorkflowTests(TestCase):
@@ -59,6 +61,8 @@ class AssessmentWorkflowTests(TestCase):
         self.officer = User.objects.create_user(
             username="academic-officer", password="test-password", role="academic_officer", school=self.school, campus=self.campus
         )
+        self.classroom.class_teacher = self.teacher
+        self.classroom.save(update_fields=["class_teacher"])
         TeacherAssignment.objects.create(
             school=self.school,
             academic_year=self.year,
@@ -227,3 +231,122 @@ class AssessmentWorkflowTests(TestCase):
         assessment.refresh_from_db()
         self.assertEqual(assessment.status, Assessment.Status.DRAFT)
         self.assertIsNone(assessment.published_at)
+
+    def _published_assessments_for_reports(self):
+        first = self.make_assessment(status=Assessment.Status.PUBLISHED, title="Quiz")
+        second = self.make_assessment(
+            status=Assessment.Status.PUBLISHED,
+            title="Class test",
+            max_score=Decimal("10.00"),
+            assessment_date=datetime.date(2026, 8, 20),
+        )
+        AssessmentScore.objects.bulk_create([
+            AssessmentScore(assessment=first, student=self.student, score=Decimal("16")),
+            AssessmentScore(assessment=first, student=self.second_student, score=Decimal("18")),
+            AssessmentScore(assessment=second, student=self.student, score=Decimal("7")),
+            AssessmentScore(assessment=second, student=self.second_student, score=Decimal("8")),
+        ])
+        return first, second
+
+    def test_report_generation_aggregates_scores_grades_and_attendance(self):
+        self._published_assessments_for_reports()
+        session = AttendanceSession.objects.create(
+            school=self.school,
+            campus=self.campus,
+            term=self.term,
+            classroom=self.classroom,
+            date=datetime.date(2026, 8, 12),
+            status=AttendanceSession.Status.SUBMITTED,
+        )
+        AttendanceRecord.objects.create(session=session, student=self.student, status=AttendanceRecord.Status.PRESENT)
+        AttendanceRecord.objects.create(session=session, student=self.second_student, status=AttendanceRecord.Status.ABSENT)
+
+        created, updated, skipped = generate_report_cards(
+            term=self.term, classroom=self.classroom, actor=self.officer
+        )
+
+        self.assertEqual((created, updated, skipped), (2, 0, 0))
+        report = ReportCard.objects.get(student=self.student)
+        result = report.subject_results.get(subject=self.subject)
+        self.assertEqual(result.assessment_count, 2)
+        self.assertEqual(result.average_percentage, Decimal("75.00"))
+        self.assertEqual(result.grade, "B")
+        self.assertEqual(report.overall_average, Decimal("75.00"))
+        self.assertEqual(report.attendance_total, 1)
+        self.assertEqual(report.attendance_present, 1)
+        self.assertEqual(report.attendance_percentage, Decimal("100.00"))
+
+    def test_published_report_snapshot_is_not_overwritten(self):
+        first, _ = self._published_assessments_for_reports()
+        generate_report_cards(term=self.term, classroom=self.classroom, actor=self.officer)
+        report = ReportCard.objects.get(student=self.student)
+        report.status = ReportCard.Status.PUBLISHED
+        report.save(update_fields=["status"])
+        original_average = report.subject_results.get().average_percentage
+        score = AssessmentScore.objects.get(assessment=first, student=self.student)
+        score.score = Decimal("20")
+        score.save(update_fields=["score"])
+
+        created, updated, skipped = generate_report_cards(
+            term=self.term, classroom=self.classroom, actor=self.officer
+        )
+
+        self.assertEqual(skipped, 1)
+        self.assertEqual(ReportCard.objects.get(pk=report.pk).subject_results.get().average_percentage, original_average)
+
+    def test_class_teacher_can_prepare_and_edit_only_teacher_comment(self):
+        self._published_assessments_for_reports()
+        self.client.force_login(self.teacher)
+        response = self.client.post(reverse("assessments:report_prepare"), {
+            "term": self.term.pk,
+            "classroom": self.classroom.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        report = ReportCard.objects.get(student=self.student)
+
+        response = self.client.post(reverse("assessments:report_comments", args=[report.pk]), {
+            "teacher_comment": "Steady progress in numeracy.",
+            "headteacher_comment": "This must not be accepted from a teacher.",
+        })
+        self.assertEqual(response.status_code, 302)
+        report.refresh_from_db()
+        self.assertEqual(report.teacher_comment, "Steady progress in numeracy.")
+        self.assertEqual(report.headteacher_comment, "")
+
+    def test_only_leadership_can_publish_report_cards(self):
+        self._published_assessments_for_reports()
+        generate_report_cards(term=self.term, classroom=self.classroom, actor=self.officer)
+        report = ReportCard.objects.get(student=self.student)
+        self.client.force_login(self.teacher)
+        self.assertEqual(
+            self.client.post(reverse("assessments:report_publish", args=[report.pk])).status_code,
+            403,
+        )
+
+        self.client.force_login(self.officer)
+        response = self.client.post(reverse("assessments:report_publish", args=[report.pk]))
+        self.assertEqual(response.status_code, 302)
+        report.refresh_from_db()
+        self.assertEqual(report.status, ReportCard.Status.PUBLISHED)
+        self.assertEqual(report.published_by, self.officer)
+
+    def test_parent_only_sees_linked_published_report_card(self):
+        self._published_assessments_for_reports()
+        generate_report_cards(term=self.term, classroom=self.classroom, actor=self.officer)
+        linked = ReportCard.objects.get(student=self.student)
+        hidden = ReportCard.objects.get(student=self.second_student)
+        linked.status = ReportCard.Status.PUBLISHED
+        linked.save(update_fields=["status"])
+        hidden.status = ReportCard.Status.PUBLISHED
+        hidden.save(update_fields=["status"])
+
+        self.client.force_login(self.parent_user)
+        response = self.client.get(reverse("assessments:report_list"))
+        self.assertContains(response, self.student.full_name)
+        self.assertNotContains(response, self.second_student.full_name)
+        self.assertEqual(self.client.get(reverse("assessments:report_detail", args=[linked.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("assessments:report_detail", args=[hidden.pk])).status_code, 404)
+
+    def test_report_generation_requires_published_assessments(self):
+        with self.assertRaisesMessage(ValidationError, "Publish at least one assessment"):
+            generate_report_cards(term=self.term, classroom=self.classroom, actor=self.officer)

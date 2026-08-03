@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Report comments{% endblock %}
+{% block page_title %}Report comments{% endblock %}
+{% block page_subtitle %}{{ report.student.full_name }} · {{ report.term }}{% endblock %}
+{% block content %}
+<form method="post" class="ica-card p-6 md:p-7 max-w-4xl space-y-6" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}<div class="space-y-5">{% if form.teacher_comment %}{% include "partials/field.html" with field=form.teacher_comment %}{% endif %}{% if form.headteacher_comment %}{% include "partials/field.html" with field=form.headteacher_comment %}{% endif %}</div><div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'assessments:report_detail' report.pk %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button class="ica-btn ica-btn-primary min-h-[44px]">Save comments</button></div></form>
+{% endblock %}
+

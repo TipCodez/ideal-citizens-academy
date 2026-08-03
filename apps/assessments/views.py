@@ -7,14 +7,16 @@ from django.db import transaction
 from django.db.models import Avg
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.academics.models import ClassRoom, Subject, Term
 from apps.audit.utils import log_action
 from apps.students.models import Enrollment
 
-from .forms import AssessmentForm
-from .models import Assessment, AssessmentScore
+from .forms import AssessmentForm, ReportBatchForm, ReportCommentForm
+from .models import Assessment, AssessmentScore, ReportCard
+from .services import generate_report_cards
 
 
 ASSESSMENT_ROLES = {
@@ -269,3 +271,163 @@ def assessment_reopen(request, pk):
         log_action(request.user, "update", assessment, f"Reopened assessment results for {assessment}.")
         messages.success(request, "Assessment reopened for corrections. Publish it again when complete.")
     return redirect("assessments:assessment_detail", pk=assessment.pk)
+
+
+# --- Term report cards ----------------------------------------------------
+
+def _reports_for(request):
+    reports = ReportCard.objects.select_related(
+        "school", "term", "term__academic_year", "classroom", "classroom__class_teacher", "student", "published_by"
+    ).prefetch_related("subject_results")
+    if request.user.is_superuser or request.user.role == "super_admin":
+        return reports
+    reports = reports.filter(school_id=request.user.school_id)
+    if request.user.role in {"teacher", "class_teacher"}:
+        reports = reports.filter(classroom__class_teacher=request.user)
+    elif request.user.role == "parent":
+        reports = reports.filter(
+            status=ReportCard.Status.PUBLISHED,
+            student__guardian_links__guardian__user=request.user,
+            student__guardian_links__receives_academic_updates=True,
+        ).distinct()
+    return reports
+
+
+def _can_prepare_report(request, report=None):
+    if request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS:
+        return True
+    return request.user.role in {"teacher", "class_teacher"} and (
+        report is None or report.classroom.class_teacher_id == request.user.id
+    )
+
+
+@login_required
+def report_list(request):
+    if not _can_view(request):
+        return HttpResponseForbidden("You do not have permission to view report cards.")
+    reports = _reports_for(request)
+    term_id = request.GET.get("term", "").strip()
+    classroom_id = request.GET.get("classroom", "").strip()
+    status = request.GET.get("status", "").strip()
+    if term_id:
+        reports = reports.filter(term_id=term_id)
+    if classroom_id:
+        reports = reports.filter(classroom_id=classroom_id)
+    if status:
+        reports = reports.filter(status=status)
+
+    terms = Term.objects.select_related("academic_year")
+    classrooms = ClassRoom.objects.filter(is_active=True)
+    if not (request.user.is_superuser or request.user.role == "super_admin"):
+        terms = terms.filter(academic_year__school_id=request.user.school_id)
+        classrooms = classrooms.filter(school_id=request.user.school_id)
+        if request.user.role in {"teacher", "class_teacher"}:
+            classrooms = classrooms.filter(class_teacher=request.user)
+    return render(request, "assessments/report_list.html", {
+        "reports": reports,
+        "terms": terms,
+        "classrooms": classrooms,
+        "term_id": term_id,
+        "classroom_id": classroom_id,
+        "status": status,
+        "status_choices": ReportCard.Status.choices,
+        "can_prepare": _can_prepare_report(request),
+    })
+
+
+@login_required
+@transaction.atomic
+def report_prepare(request):
+    if not _can_prepare_report(request):
+        return HttpResponseForbidden("You do not have permission to prepare report cards.")
+    form = ReportBatchForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        term = form.cleaned_data["term"]
+        classroom = form.cleaned_data["classroom"]
+        try:
+            created, updated, skipped = generate_report_cards(term=term, classroom=classroom, actor=request.user)
+        except ValidationError as exc:
+            form.add_error(None, exc.messages[0])
+        else:
+            log_action(
+                request.user,
+                "create" if created else "update",
+                classroom,
+                f"Prepared {created} new and refreshed {updated} draft report cards for {classroom.name}; skipped {skipped} published.",
+            )
+            messages.success(
+                request,
+                f"Reports prepared: {created} created, {updated} refreshed, {skipped} published cards left unchanged.",
+            )
+            return redirect(f"{reverse('assessments:report_list')}?term={term.pk}&classroom={classroom.pk}")
+    return render(request, "assessments/report_prepare.html", {"form": form})
+
+
+@login_required
+def report_detail(request, pk):
+    if not _can_view(request):
+        return HttpResponseForbidden("You do not have permission to view report cards.")
+    report = get_object_or_404(_reports_for(request), pk=pk)
+    results = report.subject_results.select_related("subject")
+    return render(request, "assessments/report_detail.html", {
+        "report": report,
+        "results": results,
+        "can_edit": _can_prepare_report(request, report) and report.status == ReportCard.Status.DRAFT,
+        "can_publish": (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS)
+        and report.status == ReportCard.Status.DRAFT,
+        "can_reopen": (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS)
+        and report.status == ReportCard.Status.PUBLISHED,
+    })
+
+
+@login_required
+def report_comments(request, pk):
+    report = get_object_or_404(_reports_for(request), pk=pk)
+    if not _can_prepare_report(request, report):
+        return HttpResponseForbidden("You do not have permission to comment on this report.")
+    if report.status != ReportCard.Status.DRAFT:
+        messages.warning(request, "Published report cards must be reopened before comments can be changed.")
+        return redirect("assessments:report_detail", pk=report.pk)
+    form = ReportCommentForm(request.POST or None, instance=report, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        report = form.save()
+        log_action(request.user, "update", report, f"Updated report comments for {report.student.full_name}.")
+        messages.success(request, "Report comments were saved.")
+        return redirect("assessments:report_detail", pk=report.pk)
+    return render(request, "assessments/report_comments.html", {"form": form, "report": report})
+
+
+@login_required
+def report_publish(request, pk):
+    if request.method != "POST" or not (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS):
+        return HttpResponseForbidden("Only academic leadership can publish report cards.")
+    report = get_object_or_404(_reports_for(request), pk=pk)
+    if report.status != ReportCard.Status.DRAFT:
+        messages.warning(request, "This report card is already published.")
+    elif not report.subject_results.exists():
+        messages.error(request, "This report has no subject results. Publish assessments and prepare it again first.")
+    else:
+        report.status = ReportCard.Status.PUBLISHED
+        report.published_by = request.user
+        report.published_at = timezone.now()
+        report.save(update_fields=["status", "published_by", "published_at", "updated_at"])
+        log_action(request.user, "approve", report, f"Published report card for {report.student.full_name}.")
+        messages.success(request, "Report card was published to authorised guardians.")
+    return redirect("assessments:report_detail", pk=report.pk)
+
+
+@login_required
+def report_reopen(request, pk):
+    if request.method != "POST" or not (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS):
+        return HttpResponseForbidden("Only academic leadership can reopen report cards.")
+    report = get_object_or_404(_reports_for(request), pk=pk)
+    if report.status != ReportCard.Status.PUBLISHED:
+        messages.warning(request, "Only published report cards can be reopened.")
+    else:
+        report.status = ReportCard.Status.DRAFT
+        report.published_by = None
+        report.published_at = None
+        report.save(update_fields=["status", "published_by", "published_at", "updated_at"])
+        log_action(request.user, "update", report, f"Reopened report card for {report.student.full_name}.")
+        messages.success(request, "Report card reopened for corrections.")
+    return redirect("assessments:report_detail", pk=report.pk)
