@@ -99,6 +99,20 @@
       </a>
       {% endif %}
 
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'accountant' or request.user.role == 'parent' %}
+      <p class="ica-nav-group-label">Finance</p>
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'accountant' %}
+      <a href="{% url 'finance:fee_list' %}" class="ica-nav-link {% if 'fee_' in request.resolver_match.url_name and request.resolver_match.namespace == 'finance' %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h5M8 16h8"/></svg>
+        Fee Setup
+      </a>
+      {% endif %}
+      <a href="{% url 'finance:invoice_list' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'finance' and 'fee_' not in request.resolver_match.url_name %}active{% endif %}">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+        {% if request.user.role == 'parent' %}School Fees{% else %}Invoices &amp; Payments{% endif %}
+      </a>
+      {% endif %}
+
       {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'teacher' or request.user.role == 'class_teacher' or request.user.role == 'receptionist' %}
       <p class="ica-nav-group-label">Daily Operations</p>
       <a href="{% url 'attendance:session_list' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'attendance' and request.resolver_match.url_name != 'absence_report' %}active{% endif %}">
@@ -210,9 +224,12 @@
     <a href="{% url 'assessments:assessment_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h4M14 15l1.5 1.5L19 13"/></svg>Results</a>
     {% elif request.user.role == 'parent' %}
     <a href="{% url 'students:student_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg>Children</a>
-    <a href="{% url 'academics:timetable_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>Timetable</a>
     <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>
     <a href="{% url 'assessments:report_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8M14 15l1.5 1.5L19 13"/></svg>Reports</a>
+    <a href="{% url 'finance:invoice_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Fees</a>
+    {% elif request.user.role == 'accountant' %}
+    <a href="{% url 'finance:invoice_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</a>
+    <a href="{% url 'finance:fee_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h5M8 16h8"/></svg>Fees</a>
     {% else %}
     {% if request.user.role == 'admin' or request.user.role == 'super_admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' or request.user.is_superuser %}<a href="{% url 'admissions:application_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Admissions</a>{% endif %}
     {% if request.user.role == 'admin' or request.user.role == 'super_admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'receptionist' or request.user.is_superuser %}<a href="{% url 'attendance:session_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 14l2 2 5-5"/></svg>Attendance</a>{% endif %}

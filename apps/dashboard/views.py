@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,6 +12,7 @@ from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.assessments.models import Assessment, ReportCard
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student
+from apps.finance.models import FeeStructure, Invoice, Payment
 
 
 def _teacher_dashboard(request, today):
@@ -127,6 +128,24 @@ def _role_dashboard(request, today):
                 _action("Attendance", "attendance:session_list", "Monitor class attendance registers."),
             ],
         )
+    elif user.role == "accountant":
+        invoices = Invoice.objects.filter(school_id=school_id).prefetch_related("lines", "payments")
+        outstanding = [item for item in invoices if item.status in {Invoice.Status.ISSUED, Invoice.Status.PART_PAID}]
+        base.update(
+            workspace_title="Finance workspace",
+            workspace_subtitle="Configure fees, issue learner invoices, record payments, and provide traceable receipts.",
+            metrics=[
+                {"label": "Active fees", "value": FeeStructure.objects.filter(school_id=school_id, is_active=True).count()},
+                {"label": "Outstanding invoices", "value": len(outstanding)},
+                {"label": "Outstanding balance", "value": f"{user.school.currency if user.school_id else 'GHS'} {sum((item.balance_due for item in outstanding), 0):,.2f}"},
+                {"label": "Collected today", "value": f"{user.school.currency if user.school_id else 'GHS'} {(Payment.objects.filter(school_id=school_id, paid_on=today).aggregate(value=Sum('amount'))['value'] or 0):,.2f}"},
+            ],
+            actions=[
+                _action("Fee setup", "finance:fee_list", "Configure school-wide and class-specific term charges."),
+                _action("Generate invoices", "finance:invoice_generate", "Create learner invoices from configured fees."),
+                _action("Invoices & payments", "finance:invoice_list", "Find balances, record payments, and print receipts."),
+            ],
+        )
     elif user.role == "receptionist":
         applications = AdmissionApplication.objects.filter(school_id=school_id)
         base.update(
@@ -189,6 +208,7 @@ def _role_dashboard(request, today):
                 _action("Homework", "academics:homework_list", "Review published assignments and due dates."),
                 _action("Assessment results", "assessments:assessment_list", "View published results for your linked children."),
                 _action("Term report cards", "assessments:report_list", "Open published academic and attendance summaries."),
+                _action("School fees", "finance:invoice_list", "View authorised invoices, balances, and receipts."),
                 _action("My profile", "accounts:profile", "Review your portal account."),
             ],
             parent_homework=homework.order_by("due_at")[:6],

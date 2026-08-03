@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block page_subtitle %}{{ invoice.student.full_name }} · {{ invoice.term }}{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="{% url 'finance:invoice_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Back to invoices</a>
+    {% if can_manage %}<div class="flex flex-wrap gap-2">
+      {% if invoice.status != 'paid' and invoice.status != 'void' %}<a href="{% url 'finance:payment_create' invoice.pk %}" class="ica-btn ica-btn-primary min-h-[44px]">Record payment</a>{% endif %}
+      {% if not payments and invoice.status != 'void' %}<form method="post" action="{% url 'finance:invoice_void' invoice.pk %}" onsubmit="return confirm('Void this invoice? This cannot be used to accept payments afterward.')">{% csrf_token %}<button class="ica-btn ica-btn-danger min-h-[44px]">Void invoice</button></form>{% endif %}
+    </div>{% endif %}
+  </div>
+
+  <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Invoice summary">
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Total</p><p class="font-display text-2xl font-bold mt-1">{{ invoice.school.currency }} {{ invoice.total_amount|floatformat:2 }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Paid</p><p class="font-display text-2xl font-bold mt-1" style="color:#168B4B">{{ invoice.school.currency }} {{ invoice.amount_paid|floatformat:2 }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Balance</p><p class="font-display text-2xl font-bold mt-1" style="color:#D97706">{{ invoice.school.currency }} {{ invoice.balance_due|floatformat:2 }}</p></div>
+    <div class="ica-card p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Status</p><p class="font-display font-semibold mt-2">{{ invoice.get_status_display }}{% if invoice.is_overdue %} · Overdue{% endif %}</p></div>
+  </section>
+
+  <section class="ica-card p-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+    <div><p class="text-xs text-slate-500">Learner</p><p class="font-semibold mt-1">{{ invoice.student.full_name }}</p></div>
+    <div><p class="text-xs text-slate-500">Class</p><p class="font-semibold mt-1">{{ invoice.classroom.name }}</p></div>
+    <div><p class="text-xs text-slate-500">Issued</p><p class="font-semibold mt-1">{{ invoice.issued_on|date:"j M Y" }}</p></div>
+    <div><p class="text-xs text-slate-500">Due</p><p class="font-semibold mt-1">{{ invoice.due_date|date:"j M Y" }}</p></div>
+  </section>
+
+  <section class="ica-card overflow-x-auto">
+    <table class="ica-table min-w-[600px]">
+      <thead><tr><th>Charge</th><th>Description</th><th class="text-right">Amount</th></tr></thead>
+      <tbody>{% for line in lines %}<tr><td class="font-semibold">{{ line.description }}</td><td>{{ line.detail|default:"—" }}</td><td class="font-semibold text-right">{{ invoice.school.currency }} {{ line.amount|floatformat:2 }}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr style="background:#EAF6FC"><td colspan="2" class="font-semibold px-4 py-3">Invoice total</td><td class="font-display font-bold px-4 py-3 text-right">{{ invoice.school.currency }} {{ invoice.total_amount|floatformat:2 }}</td></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="ica-card overflow-x-auto">
+    <div class="p-5 border-b border-slate-100"><h2 class="font-display font-semibold">Payment history</h2></div>
+    {% if payments %}<table class="ica-table min-w-[760px]"><thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Reference</th><th>Received by</th><th>Amount</th></tr></thead><tbody>{% for payment in payments %}<tr><td><a href="{% url 'finance:receipt_detail' payment.pk %}" class="font-semibold hover:underline" style="color:#1768B3">{{ payment.receipt_number }}</a></td><td>{{ payment.paid_on|date:"j M Y" }}</td><td>{{ payment.get_method_display }}</td><td>{{ payment.reference|default:"—" }}</td><td>{{ payment.received_by }}</td><td class="font-semibold">{{ payment.school.currency }} {{ payment.amount|floatformat:2 }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="ica-empty py-8"><p class="text-sm">No payments have been recorded.</p></div>{% endif %}
+  </section>
+</div>
+{% endblock %}
