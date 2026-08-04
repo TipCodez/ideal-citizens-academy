@@ -210,3 +210,90 @@ class Payment(TimeStampedModel):
                 errors["amount"] = f"Payment cannot exceed the outstanding balance of {self.invoice.balance_due}."
         if errors:
             raise ValidationError(errors)
+
+
+class ExpenseCategory(TimeStampedModel):
+    school = models.ForeignKey("organisations.School", on_delete=models.CASCADE, related_name="expense_categories")
+    name = models.CharField(max_length=100)
+    description = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "name"], name="unique_school_expense_category"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Expense(TimeStampedModel):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SUBMITTED = "submitted", "Awaiting approval"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        PAID = "paid", "Paid"
+
+    school = models.ForeignKey("organisations.School", on_delete=models.PROTECT, related_name="expenses")
+    expense_number = models.CharField(max_length=32)
+    category = models.ForeignKey(ExpenseCategory, on_delete=models.PROTECT, related_name="expenses")
+    vendor = models.CharField(max_length=150)
+    description = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    expense_date = models.DateField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    review_note = models.CharField(max_length=255, blank=True)
+    payment_method = models.CharField(max_length=20, choices=Payment.Method.choices, blank=True)
+    payment_reference = models.CharField(max_length=80, blank=True)
+    paid_on = models.DateField(null=True, blank=True)
+    payment_note = models.CharField(max_length=255, blank=True)
+    submitted_by = models.ForeignKey(
+        "accounts.User", on_delete=models.PROTECT, related_name="submitted_expenses", null=True, blank=True
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.PROTECT, related_name="reviewed_expenses", null=True, blank=True
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    paid_by = models.ForeignKey(
+        "accounts.User", on_delete=models.PROTECT, related_name="paid_expenses", null=True, blank=True
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-expense_date", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "expense_number"], name="unique_school_expense_number"),
+            models.UniqueConstraint(
+                fields=["school", "payment_reference"],
+                condition=~models.Q(payment_reference=""),
+                name="unique_school_expense_payment_reference",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["school", "status", "expense_date"]),
+            models.Index(fields=["school", "category", "expense_date"]),
+        ]
+
+    def __str__(self):
+        return f"{self.expense_number} - {self.vendor}"
+
+    def clean(self):
+        errors = {}
+        if self.category_id and self.school_id and self.category.school_id != self.school_id:
+            errors["category"] = "Expense category must belong to the selected school."
+        if self.amount is not None and self.amount <= 0:
+            errors["amount"] = "Expense amount must be greater than zero."
+        if self.status == self.Status.PAID:
+            if not self.payment_method:
+                errors["payment_method"] = "Payment method is required for a paid expense."
+            if not self.paid_on:
+                errors["paid_on"] = "Payment date is required for a paid expense."
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def is_editable(self):
+        return self.status in {self.Status.DRAFT, self.Status.REJECTED}

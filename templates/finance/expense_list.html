@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+{% block page_subtitle %}Track requests from draft through approval and payment.{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-2"><a href="{% url 'finance:finance_summary' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cash summary</a>{% if can_manage %}<a href="{% url 'finance:expense_category_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Categories</a>{% endif %}</div>
+    {% if can_manage %}<a href="{% url 'finance:expense_create' %}" class="ica-btn ica-btn-primary min-h-[44px]">Record expense</a>{% endif %}
+  </div>
+  <form method="get" class="ica-card p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3" aria-label="Expense filters">
+    <div><label for="expense-q" class="ica-label">Search</label><input id="expense-q" name="q" value="{{ query }}" class="ica-input" placeholder="Number, vendor, description"></div>
+    <div><label for="expense-status" class="ica-label">Status</label><select id="expense-status" name="status" class="ica-input"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="expense-category" class="ica-label">Category</label><select id="expense-category" name="category" class="ica-input"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.pk }}" {% if category_id == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></div>
+    <div class="flex items-end gap-2"><button class="ica-btn ica-btn-primary min-h-[44px] flex-1">Apply</button><a href="{% url 'finance:expense_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Clear</a></div>
+  </form>
+  <section class="ica-card p-5 flex flex-wrap items-center justify-between gap-3" aria-label="Filtered expense total"><div><p class="text-xs uppercase tracking-wide text-slate-500">Filtered expenses</p><p class="text-sm text-slate-500 mt-1">{{ expenses|length }} record{{ expenses|length|pluralize }}</p></div>{% if show_total %}<p class="font-display text-2xl font-bold">{{ request.user.school.currency }} {{ total|floatformat:2 }}</p>{% else %}<p class="text-sm font-semibold text-slate-500">Select one school in Cash Summary for currency totals</p>{% endif %}</section>
+  <div class="ica-card overflow-x-auto">
+    {% if expenses %}<table class="ica-table min-w-[920px]"><thead><tr><th>Expense</th><th>Vendor</th><th>Category</th><th>Date</th><th>Amount</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+      {% for expense in expenses %}<tr><td><a href="{% url 'finance:expense_detail' expense.pk %}" class="font-semibold hover:underline" style="color:#1768B3">{{ expense.expense_number }}</a><p class="text-xs text-slate-500 mt-1 max-w-xs">{{ expense.description }}</p></td><td>{{ expense.vendor }}</td><td>{{ expense.category.name }}</td><td>{{ expense.expense_date|date:"j M Y" }}</td><td class="font-semibold">{{ expense.school.currency }} {{ expense.amount|floatformat:2 }}</td><td><span class="ica-badge {% if expense.status == 'paid' %}ica-badge-success{% elif expense.status == 'rejected' %}ica-badge-danger{% elif expense.status == 'submitted' %}ica-badge-warning{% elif expense.status == 'approved' %}ica-badge-info{% else %}ica-badge-neutral{% endif %}">{{ expense.get_status_display }}</span></td><td class="text-right"><a href="{% url 'finance:expense_detail' expense.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm min-h-[44px]">Open</a></td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="ica-empty"><p class="font-display font-semibold text-lg">No expenses found</p><p class="text-sm mt-1">Adjust the filters or record the first expense.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

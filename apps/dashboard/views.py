@@ -12,7 +12,7 @@ from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.assessments.models import Assessment, ReportCard
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student
-from apps.finance.models import FeeStructure, Invoice, Payment
+from apps.finance.models import Expense, Invoice, Payment
 
 
 def _teacher_dashboard(request, today):
@@ -133,17 +133,19 @@ def _role_dashboard(request, today):
         outstanding = [item for item in invoices if item.status in {Invoice.Status.ISSUED, Invoice.Status.PART_PAID}]
         base.update(
             workspace_title="Finance workspace",
-            workspace_subtitle="Configure fees, issue learner invoices, record payments, and provide traceable receipts.",
+            workspace_subtitle="Manage fees, collections, expense approvals, payments, and traceable finance records.",
             metrics=[
-                {"label": "Active fees", "value": FeeStructure.objects.filter(school_id=school_id, is_active=True).count()},
                 {"label": "Outstanding invoices", "value": len(outstanding)},
                 {"label": "Outstanding balance", "value": f"{user.school.currency if user.school_id else 'GHS'} {sum((item.balance_due for item in outstanding), 0):,.2f}"},
                 {"label": "Collected today", "value": f"{user.school.currency if user.school_id else 'GHS'} {(Payment.objects.filter(school_id=school_id, paid_on=today).aggregate(value=Sum('amount'))['value'] or 0):,.2f}"},
+                {"label": "Expenses awaiting approval", "value": Expense.objects.filter(school_id=school_id, status=Expense.Status.SUBMITTED).count()},
             ],
             actions=[
                 _action("Fee setup", "finance:fee_list", "Configure school-wide and class-specific term charges."),
                 _action("Generate invoices", "finance:invoice_generate", "Create learner invoices from configured fees."),
                 _action("Invoices & payments", "finance:invoice_list", "Find balances, record payments, and print receipts."),
+                _action("Expense workflow", "finance:expense_list", "Draft, submit, and pay authorised school expenses."),
+                _action("Cash summary", "finance:finance_summary", "Compare fee collections with paid expenses."),
             ],
         )
     elif user.role == "receptionist":
@@ -175,7 +177,11 @@ def _role_dashboard(request, today):
                 {"label": "Update events", "value": logs.filter(action="update").count()},
                 {"label": "Login events", "value": logs.filter(action="login").count()},
             ],
-            actions=[_action("Open audit trail", "audit:audit_list", "Filter and inspect recorded system activity.")],
+            actions=[
+                _action("Open audit trail", "audit:audit_list", "Filter and inspect recorded system activity."),
+                _action("Expense register", "finance:expense_list", "Read approved and paid expense records."),
+                _action("Cash summary", "finance:finance_summary", "Compare collections and spending without edit access."),
+            ],
             recent_items=logs[:8],
             recent_title="Latest audit events",
         )
@@ -256,6 +262,7 @@ def home(request):
     lessons = _school_scope(request.user, TimetableEntry.objects.all())
     homework = _school_scope(request.user, HomeworkAssignment.objects.all())
     assessments = _school_scope(request.user, Assessment.objects.all())
+    expenses = _school_scope(request.user, Expense.objects.all())
 
     stats = {
         "schools": schools.count(),
@@ -278,6 +285,7 @@ def home(request):
         "scheduled_lessons": lessons.filter(is_active=True).count(),
         "published_homework": homework.filter(status="published").count(),
         "published_assessments": assessments.filter(status=Assessment.Status.PUBLISHED).count(),
+        "pending_expenses": expenses.filter(status=Expense.Status.SUBMITTED).count(),
     }
     logs = AuditLog.objects.select_related("actor")
     if not (request.user.is_superuser or request.user.role == "super_admin"):

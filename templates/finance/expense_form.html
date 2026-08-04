@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{% if expense %}Edit expense{% else %}Record expense{% endif %}{% endblock %}
+{% block page_title %}{% if expense %}Edit expense{% else %}Record expense{% endif %}{% endblock %}
+{% block page_subtitle %}Capture the payee, purpose, amount, category, and expense date.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card max-w-4xl p-6 md:p-7 space-y-6" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+  <div class="grid sm:grid-cols-2 gap-5">{% include "partials/field.html" with field=form.school %}{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.vendor %}{% include "partials/field.html" with field=form.amount %}{% include "partials/field.html" with field=form.expense_date %}<div class="sm:col-span-2">{% include "partials/field.html" with field=form.description %}</div></div>
+  <div class="rounded-xl p-4 text-sm leading-6" style="background:#EAF6FC;color:#092A48">Saving creates or updates a draft. Submit it from the detail page when it is ready for administrator approval.</div>
+  <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% if expense %}{% url 'finance:expense_detail' expense.pk %}{% else %}{% url 'finance:expense_list' %}{% endif %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button class="ica-btn ica-btn-primary min-h-[44px]">Save draft</button></div>
+</form>
+{% endblock %}

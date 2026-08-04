@@ -2,11 +2,11 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TipCodez/ideal-citizens-academy)
 
-### Phase 5 — Finance and School Fees
+### Phase 5 — Finance, School Fees and Expenses
 
 The repository now covers the delivered roadmap slices from the SRS (§16):
 the Django foundation, role-aware school operations, admissions, academics,
-attendance, assessment reporting, and the first finance workflow — wrapped in
+attendance, assessment reporting, and the core finance workflows — wrapped in
 a modern, mobile-responsive UI built to the brand palette and typography in
 SRS §9.
 
@@ -33,6 +33,10 @@ SRS §9.
 - **Bulk student invoicing** with immutable fee descriptions and amounts for reliable historical records
 - **Payment recording and printable receipts** with partial-payment balances, references and overpayment protection
 - **Parent fee access** limited to linked children whose guardians receive financial updates
+- **Expense accounting workflow** with categories, numbered drafts, submission, administrator approval and payment tracking
+- **Maker–checker protection** preventing expense preparers from approving their own requests
+- **Cash movement summary** comparing collected school fees with paid expenses for a selected period
+- **Read-only auditor access** to expense records and finance summaries
 - **Role-specific workspaces and server-side permissions** separating teaching from administration
 - **Django Admin** for trusted/support access
 - A branded, animated, responsive UI (sidebar + topbar on desktop, bottom nav
@@ -75,7 +79,7 @@ apps/
   admissions/      applications, documents, interviews, decisions, offers and conversion
   attendance/      daily registers, learner marks, submission and absence reporting
   assessments/     assessment setup, grading, result publication and term report cards
-  finance/         fee structures, student invoices, payments and printable receipts
+  finance/         fees, invoices, receipts, expense approvals and cash summaries
 templates/         base layout + one folder per app
 static/css/ica.css design tokens, components, animations
 ```
@@ -94,9 +98,10 @@ Colour tokens, fonts and layout rules follow SRS §9 exactly:
 ## Current delivery boundary
 
 Phase 1, Phase 2, the core Phase 3 academics and attendance workflows, Phase 4
-assessment/results/report-card workflows, and the first Phase 5 finance slice
-are available. Online payment gateways, payroll, expense accounting and the
-remaining parent-portal modules are outside this delivery slice.
+assessment/results/report-card workflows, and the Phase 5 fees, collections,
+expense-approval and cash-summary workflows are available. Online payment
+gateways, payroll, full general-ledger accounting and the remaining
+parent-portal modules are outside this delivery slice.
 
 ## Notes
 

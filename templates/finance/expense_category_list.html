@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Expense categories{% endblock %}
+{% block page_title %}Expense categories{% endblock %}
+{% block page_subtitle %}Organise school spending into consistent reporting groups.{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="{% url 'finance:expense_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Back to expenses</a>
+    <a href="{% url 'finance:expense_category_create' %}" class="ica-btn ica-btn-primary min-h-[44px]">Add category</a>
+  </div>
+  <div class="ica-card overflow-x-auto">
+    {% if categories %}
+    <table class="ica-table min-w-[680px]">
+      <thead><tr><th>Category</th><th>School</th><th>Description</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for category in categories %}<tr>
+        <td class="font-semibold">{{ category.name }}</td><td>{{ category.school.name }}</td><td>{{ category.description|default:"—" }}</td>
+        <td><span class="ica-badge {% if category.is_active %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{% if category.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+        <td class="text-right"><a href="{% url 'finance:expense_category_edit' category.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm min-h-[44px]">Edit</a></td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<div class="ica-empty"><p class="font-display font-semibold text-lg">No expense categories</p><p class="text-sm mt-1">Add a category before recording the first expense.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

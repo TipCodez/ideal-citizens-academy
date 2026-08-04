@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% if category %}Edit category{% else %}Add category{% endif %}{% endblock %}
+{% block page_title %}{% if category %}Edit expense category{% else %}Add expense category{% endif %}{% endblock %}
+{% block page_subtitle %}Use clear categories so spending reports remain meaningful.{% endblock %}
+{% block content %}
+<form method="post" class="ica-card max-w-3xl p-6 md:p-7 space-y-6" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+  <div class="grid sm:grid-cols-2 gap-5">{% include "partials/field.html" with field=form.school %}{% include "partials/field.html" with field=form.name %}<div class="sm:col-span-2">{% include "partials/field.html" with field=form.description %}</div>{% include "partials/field.html" with field=form.is_active %}</div>
+  <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'finance:expense_category_list' %}" class="ica-btn ica-btn-ghost min-h-[44px]">Cancel</a><button class="ica-btn ica-btn-primary min-h-[44px]">Save category</button></div>
+</form>
+{% endblock %}
