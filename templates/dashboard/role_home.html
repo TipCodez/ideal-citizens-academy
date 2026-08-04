@@ -20,7 +20,7 @@
 </section>
 
 {% if metrics %}
-<section aria-label="Workspace summary" class="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
+<section aria-label="Workspace summary" class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
   {% for metric in metrics %}
   <article class="ica-card p-5">
     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ metric.label }}</p>
@@ -37,7 +37,7 @@
     <div class="space-y-2">
       {% for action in actions %}
       <a href="{{ action.url }}" class="group flex min-h-[60px] items-center justify-between gap-4 rounded-xl border border-slate-100 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <span>
+        <span class="min-w-0">
           <span class="block text-sm font-semibold text-slate-800">{{ action.label }}</span>
           <span class="mt-0.5 block text-xs leading-5 text-slate-500">{{ action.description }}</span>
         </span>

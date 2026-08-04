@@ -85,6 +85,19 @@ class RoleSeparatedDashboardTests(TestCase):
         self.assertEqual(response.context["stats"]["my_classes"], 1)
         self.assertEqual(response.context["stats"]["my_students"], 1)
 
+    def test_responsive_shell_exposes_scrollable_sidebar_and_logout(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("accounts:profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="app-sidebar"')
+        self.assertContains(response, "ica-sidebar-scroll")
+        self.assertContains(response, "ica-sidebar-footer")
+        self.assertContains(response, 'aria-controls="app-sidebar"')
+        self.assertContains(response, "Close navigation")
+        self.assertContains(response, "Sign out")
+        self.assertContains(response, "grid-cols-1 sm:grid-cols-2")
+
     def test_teacher_is_forbidden_from_administrative_routes(self):
         self.client.force_login(self.teacher)
         forbidden = [

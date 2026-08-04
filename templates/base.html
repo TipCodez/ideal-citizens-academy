@@ -12,15 +12,15 @@
   <link rel="stylesheet" href="{% static 'css/ica.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body x-data="{ sidebarOpen: false }" class="ica-shell">
+<body x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false" class="ica-shell">
   <a href="#main-content" class="ica-skip-link">Skip to main content</a>
 
   <!-- Mobile overlay -->
-  <div class="ica-fab-overlay" :class="{ show: sidebarOpen }" @click="sidebarOpen = false"></div>
+  <div class="ica-fab-overlay" :class="{ show: sidebarOpen }" @click="sidebarOpen = false" aria-hidden="true"></div>
 
   <!-- Sidebar -->
-  <aside class="ica-sidebar" :class="{ open: sidebarOpen }">
-    <div class="flex items-center gap-3 px-6 py-6">
+  <aside id="app-sidebar" class="ica-sidebar" :class="{ open: sidebarOpen }" aria-label="Primary navigation">
+    <div class="ica-sidebar-header flex items-center gap-3 px-6 py-6">
       <div class="ica-crest-badge">
         {% if active_school.logo %}
           <img src="{{ active_school.logo.url }}" alt="Logo" class="w-full h-full object-cover rounded-full">
@@ -30,9 +30,12 @@
         <p class="font-display font-semibold text-sm leading-tight truncate">{{ active_school.name|default:"Ideal Citizens Academy" }}</p>
         <p class="text-[11px] tracking-wide text-cyan-300/80 uppercase">{{ active_school.motto|default:"Building the Future Today" }}</p>
       </div>
+      <button type="button" class="ica-sidebar-close ml-auto min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white" aria-label="Close navigation" @click="sidebarOpen = false">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
 
-    <nav class="flex-1 overflow-y-auto pb-6">
+    <nav class="ica-sidebar-scroll flex-1 overflow-y-auto pb-6">
       <p class="ica-nav-group-label">Overview</p>
       <a href="{% url 'dashboard:home' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4a1 1 0 001-1v-4a1 1 0 011-1h0a1 1 0 011 1v4a1 1 0 001 1h4a1 1 0 001-1V10"/></svg>
@@ -162,7 +165,7 @@
       {% endif %}
     </nav>
 
-    <div class="px-4 py-4 border-t border-white/10">
+    <div class="ica-sidebar-footer px-4 py-4 border-t border-white/10">
       <a href="{% url 'accounts:logout' %}" class="ica-nav-link">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
         Sign out
@@ -174,7 +177,7 @@
     <!-- Topbar -->
     <header class="ica-topbar">
       <div class="flex items-center gap-3">
-        <button class="md:hidden ica-btn-ghost ica-btn ica-btn-sm" type="button" aria-label="Open navigation" @click="sidebarOpen = true">
+        <button class="ica-sidebar-toggle ica-btn-ghost ica-btn ica-btn-sm min-h-[44px] min-w-[44px]" type="button" aria-label="Open navigation" aria-controls="app-sidebar" :aria-expanded="sidebarOpen.toString()" @click="sidebarOpen = true">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <div>
@@ -187,7 +190,7 @@
           <span class="text-sm font-semibold">{{ request.user.get_full_name|default:request.user.username }}</span>
           <span class="text-[11px] text-slate-500">{{ request.user.role_label|default:"" }}</span>
         </div>
-        <a href="{% url 'accounts:profile' %}" class="w-10 h-10 rounded-full flex items-center justify-center font-display font-semibold text-white" style="background: linear-gradient(135deg, #1768B3, #092A48)">
+        <a href="{% url 'accounts:profile' %}" class="w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center font-display font-semibold text-white" aria-label="Open my profile" style="background: linear-gradient(135deg, #1768B3, #092A48)">
           {{ request.user.initials|default:"?" }}
         </a>
       </div>
@@ -195,7 +198,7 @@
 
     <!-- Messages -->
     {% if messages %}
-      <div class="px-6 pt-4 space-y-2" aria-live="polite" aria-atomic="true">
+      <div class="px-4 sm:px-6 pt-4 space-y-2" aria-live="polite" aria-atomic="true">
         {% for message in messages %}
           <div class="ica-toast ica-card px-4 py-3 text-sm flex items-center gap-2" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4500)">
             <svg width="16" height="16" fill="none" stroke="#168B4B" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
@@ -205,7 +208,7 @@
       </div>
     {% endif %}
 
-    <main id="main-content" tabindex="-1" class="flex-1 px-6 py-6">
+    <main id="main-content" tabindex="-1" class="flex-1 px-4 py-4 sm:px-6 sm:py-6">
       {% block content %}{% endblock %}
     </main>
   </div>

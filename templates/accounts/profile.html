@@ -5,20 +5,20 @@
 
 {% block content %}
 <div class="max-w-xl animate-fade-up">
-  <div class="ica-card p-8 text-center">
+  <div class="ica-card p-5 sm:p-8 text-center">
     <div class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-display text-2xl font-bold text-white mb-4" style="background:linear-gradient(135deg,#1768B3,#092A48)">
       {{ profile_user.initials }}
     </div>
     <h2 class="font-display text-xl font-semibold">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
     <p class="text-sm text-slate-500">{{ profile_user.role_label }}</p>
-    <div class="grid grid-cols-2 gap-4 mt-6 text-left">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 text-left">
       <div class="ica-card p-4">
         <p class="text-xs text-slate-500 uppercase font-semibold">Username</p>
-        <p class="font-medium mt-1">{{ profile_user.username }}</p>
+        <p class="font-medium mt-1 break-words">{{ profile_user.username }}</p>
       </div>
       <div class="ica-card p-4">
         <p class="text-xs text-slate-500 uppercase font-semibold">Email</p>
-        <p class="font-medium mt-1">{{ profile_user.email|default:"—" }}</p>
+        <p class="font-medium mt-1 break-all">{{ profile_user.email|default:"—" }}</p>
       </div>
       <div class="ica-card p-4">
         <p class="text-xs text-slate-500 uppercase font-semibold">School</p>
