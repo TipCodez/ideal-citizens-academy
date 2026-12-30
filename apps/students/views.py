@@ -6,6 +6,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.audit.utils import log_action
+from apps.accounts.permissions import ADMIN_ROLES, has_role
 
 from .forms import EnrollmentForm, GuardianForm, StudentForm, StudentGuardianForm
 from .models import Guardian, Student
@@ -107,7 +108,10 @@ def _student_form(request, pk=None):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to manage student records.")
     student = get_object_or_404(_school_queryset(request, Student.objects.all()), pk=pk) if pk else None
-    form = StudentForm(request.POST or None, request.FILES or None, instance=student)
+    form = StudentForm(
+        request.POST or None, request.FILES or None, instance=student,
+        link_account=has_role(request.user, *ADMIN_ROLES),
+    )
     _scope_form(request, form)
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)

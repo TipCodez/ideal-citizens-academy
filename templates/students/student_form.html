@@ -13,6 +13,9 @@
       {% include "partials/field.html" with field=form.school %}
       {% include "partials/field.html" with field=form.campus %}
       {% include "partials/field.html" with field=form.admission_number %}
+      {% if form.user %}
+      <div class="sm:col-span-3">{% include "partials/field.html" with field=form.user %}</div>
+      {% endif %}
     </div>
   </div>
   <div class="border-t border-slate-100 pt-5">

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+{% block page_subtitle %}{{ spec.label }} · {{ request.user.school.name }}{% endblock %}
+{% block content %}
+<form class="ica-card p-6 max-w-3xl space-y-6" method="post">
+  {% csrf_token %}
+  <div>
+    <a class="inline-flex items-center min-h-[44px] font-semibold text-sm text-blue-800 hover:underline" href="{% url 'departments:register' key %}">Back to {{ spec.label|lower }}</a>
+    {% if previous %}<p class="font-semibold">{{ previous.student }} · {{ previous.scheduled_at|date:"j M Y, H:i" }}</p>{% endif %}
+    {% if key == 'leave' %}<p class="ica-help">A different HR officer or school administrator must approve this request.</p>{% endif %}
+    {% if key == 'staff' %}<p class="ica-help">Link an existing staff account. Employment status does not change login access.</p>{% endif %}
+    {% if key == 'loans' %}<p class="ica-help">Only available copies appear here. Add new copies in the book catalogue.</p>{% endif %}
+    {% if key == 'movements' %}<p class="ica-help">Enter a positive quantity. Correct mistakes by recording a separate reversing movement.</p>{% endif %}
+    {% if key == 'trips' %}<p class="ica-help">Add a route and vehicle first. Drivers need an active Transport Officer account.</p>{% endif %}
+    {% if key == 'clinic' or key == 'counselling' %}<p class="ica-help">This appointment is private to your account. Only scheduling and attendance details are recorded.</p>{% endif %}
+  </div>
+  {% if form.non_field_errors %}<div class="ica-field-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid sm:grid-cols-2 gap-5">
+    {% for field in form %}
+    <div class="min-w-0 {% if field.name == 'passengers' or field.name == 'student' or field.name == 'item' or field.name == 'employee' %}sm:col-span-2{% endif %}">
+      {% include "partials/field.html" %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+    <a class="ica-btn ica-btn-ghost" href="{% url 'departments:register' key %}">Cancel</a>
+    <button class="ica-btn ica-btn-primary" type="submit">Save record</button>
+  </div>
+</form>
+{% endblock %}

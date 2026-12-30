@@ -20,6 +20,10 @@ class Student(TimeStampedModel):
         SUSPENDED = "suspended", "Suspended"
 
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    user = models.OneToOneField(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="student_profile", limit_choices_to={"role": "student"},
+    )
     school = models.ForeignKey("organisations.School", on_delete=models.PROTECT, related_name="students")
     campus = models.ForeignKey("organisations.Campus", on_delete=models.PROTECT, related_name="students")
     admission_number = models.CharField(max_length=30)
@@ -59,6 +63,11 @@ class Student(TimeStampedModel):
     def clean(self):
         if self.campus_id and self.school_id and self.campus.school_id != self.school_id:
             raise ValidationError({"campus": "The selected campus does not belong to this school."})
+        if self.user_id and (
+            self.user.role != "student" or self.user.school_id != self.school_id
+            or (self.user.campus_id and self.user.campus_id != self.campus_id)
+        ):
+            raise ValidationError("The portal account must be a student at the same school and campus.")
 
 
 class Guardian(TimeStampedModel):

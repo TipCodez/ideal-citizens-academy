@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.label }}{% endblock %}
+{% block page_title %}{{ spec.label }}{% endblock %}
+{% block page_subtitle %}{{ request.user.school.name }} · {% if private %}Private to your account{% else %}Department register{% endif %}{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <nav class="flex flex-wrap gap-2" aria-label="Department registers">
+    {% for slug, link in department_links %}
+    {% if link.role == spec.role %}
+    <a href="{% url 'departments:register' slug %}" class="ica-btn {% if slug == key %}ica-btn-primary{% else %}ica-btn-ghost{% endif %}" {% if slug == key %}aria-current="page"{% endif %}>{{ link.label }}</a>
+    {% endif %}
+    {% endfor %}
+  </nav>
+  <section class="ica-card p-5 sm:p-6">
+    <div class="flex flex-wrap justify-between items-center gap-4">
+      <h2 class="font-display font-semibold text-xl">{{ spec.label }} <span class="ica-badge ica-badge-info">{{ page.paginator.count }}</span></h2>
+      <a class="ica-btn ica-btn-primary" href="{% url 'departments:create' key %}">{{ spec.create_label }}</a>
+    </div>
+    <form class="my-5 flex flex-wrap items-end gap-3" method="get">
+      {% if spec.search %}
+      <div class="min-w-0 flex-1 basis-56">
+        <label class="ica-label" for="search">Search {{ spec.label|lower }}</label>
+        <input class="ica-input" type="search" id="search" name="q" value="{{ query }}" maxlength="100">
+      </div>
+      {% endif %}
+      {% if options %}
+      <div class="min-w-0 basis-44">
+        <label class="ica-label" for="status">Filter</label>
+        <select class="ica-input" name="status" id="status">
+          <option value="">All records</option>
+          {% for value, option in options.items %}
+          <option value="{{ value }}" {% if selected == value %}selected{% endif %}>{{ option.0 }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <button type="submit" class="ica-btn ica-btn-ghost">Apply</button>
+      {% if query or selected %}<a class="ica-btn ica-btn-ghost" href="{% url 'departments:register' key %}">Clear</a>{% endif %}
+    </form>
+    <ul class="divide-y divide-slate-200 border-t border-slate-200">
+      {% for entry in page %}
+      <li class="py-5 flex flex-wrap justify-between items-center gap-4">
+        <div class="min-w-0 flex-1 basis-64 text-sm leading-6 text-slate-700">
+          {% include "departments/record.html" %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          {% if spec.editable %}<a class="ica-btn ica-btn-ghost" href="{% url 'departments:edit' key entry.pk %}">Edit</a>{% endif %}
+          {% if private and not entry.follow_up and entry.status != 'scheduled' and entry.status != 'cancelled' %}
+          <a class="ica-btn ica-btn-ghost" href="{% url 'departments:follow_up' key entry.pk %}">Schedule follow-up</a>
+          {% endif %}
+          {% if entry.actions %}
+          <form method="post" action="{% url 'departments:transition' key entry.pk %}" class="flex flex-wrap gap-2">
+            {% csrf_token %}
+            {% for value, label in entry.actions.items %}
+            <button type="submit" name="action" value="{{ value }}" class="ica-btn {% if value == 'cancelled' or value == 'declined' %}ica-btn-danger{% else %}ica-btn-ghost{% endif %}">{{ label }}</button>
+            {% endfor %}
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% empty %}
+      <li class="text-center py-10 text-slate-600">{% if selected or query %}No matching records. Try clearing the filters.{% else %}No records yet. Use “{{ spec.create_label }}” to get started.{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if page.has_other_pages %}
+    <nav class="flex items-center gap-3 flex-wrap mt-4" aria-label="Register pages">
+      {% if page.has_previous %}<a class="ica-btn ica-btn-ghost" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+      <span class="text-sm">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="ica-btn ica-btn-ghost" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

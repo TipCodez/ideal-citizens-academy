@@ -42,6 +42,16 @@
         Dashboard
       </a>
 
+      {% if department_links %}
+      <p class="ica-nav-group-label">Departments</p>
+      {% for slug, link in department_links %}
+      <a href="{% url 'departments:register' slug %}" class="ica-nav-link {% if request.resolver_match.namespace == 'departments' and key == slug %}active{% endif %}">
+        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg>
+        {{ link.label }}
+      </a>
+      {% endfor %}
+      {% endif %}
+
       {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' %}
       <p class="ica-nav-group-label">School Setup</p>
       <a href="{% url 'organisations:school_list' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'school_list' %}active{% endif %}">
@@ -227,6 +237,32 @@
     </a>
     <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>
     <a href="{% url 'assessments:assessment_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h4M14 15l1.5 1.5L19 13"/></svg>Results</a>
+    {% elif student_portal and learner %}
+      <a href="#homework" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 12h8M8 16h6"/></svg>
+        Homework
+      </a>
+      <a href="#timetable" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 2v4M16 2v4M3 9h18"/></svg>
+        Timetable
+      </a>
+      <a href="#results" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h4M14 15l1.5 1.5L19 13"/></svg>
+        Results
+      </a>
+      <a href="#reports" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 9h8M8 13h8M8 17h5"/></svg>
+        Reports
+      </a>
+    {% elif department and task_form %}
+      <a href="#tasks" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg>
+        My tasks
+      </a>
+      <a href="#add-task" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg>
+        Add task
+      </a>
     {% elif request.user.role == 'parent' %}
     <a href="{% url 'students:student_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg>Children</a>
     <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>

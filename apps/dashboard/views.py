@@ -1,6 +1,9 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q, Sum
-from django.shortcuts import render
+from django.http import HttpResponseForbidden
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
@@ -8,11 +11,15 @@ from apps.academics.models import AcademicYear, ClassRoom, EducationLevel, Homew
 from apps.accounts.models import User
 from apps.admissions.models import AdmissionApplication
 from apps.audit.models import AuditLog
+from apps.audit.utils import log_action
 from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.assessments.models import Assessment, ReportCard
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Guardian, Student
 from apps.finance.models import Expense, Invoice, Payment
+
+from .departments import DEPARTMENTS, TaskForm, department_context
+from .student import student_context
 
 
 def _teacher_dashboard(request, today):
@@ -68,7 +75,7 @@ def _action(label, url_name, description):
     return {"label": label, "url": reverse(url_name), "description": description}
 
 
-def _role_dashboard(request, today):
+def _role_dashboard(request, today, task_form=None):
     """Build a deliberately limited workspace for every non-admin staff/portal role."""
 
     user = request.user
@@ -85,7 +92,11 @@ def _role_dashboard(request, today):
         "empty_message": "No role activity is available yet.",
     }
 
-    if user.role == "headteacher":
+    if user.role in DEPARTMENTS:
+        base.update(department_context(request, today, task_form))
+    elif user.role == "student":
+        base.update(student_context(user, active_year))
+    elif user.role == "headteacher":
         applications = AdmissionApplication.objects.filter(school_id=school_id)
         assessments = Assessment.objects.filter(school_id=school_id)
         base.update(
@@ -219,20 +230,6 @@ def _role_dashboard(request, today):
             ],
             parent_homework=homework.order_by("due_at")[:6],
         )
-    else:
-        role_copy = {
-            "student": ("Student portal", "Your personal learning portal is ready; linked student records will appear when enabled."),
-            "accountant": ("Finance workspace", "Finance tools will appear here as the fees and accounting module is enabled."),
-            "hr_officer": ("People operations", "Staff and HR tools will appear here as the people module is enabled."),
-            "librarian": ("Library workspace", "Cataloguing and circulation tools will appear here as the library module is enabled."),
-            "nurse": ("School health workspace", "Authorised health and clinic tools will appear here as the health module is enabled."),
-            "transport_officer": ("Transport workspace", "Routes, vehicles, and trip tools will appear here as the transport module is enabled."),
-            "storekeeper": ("Stores workspace", "Inventory and issue tools will appear here as the stores module is enabled."),
-            "counsellor": ("Counselling workspace", "Confidential wellbeing tools will appear here as the counselling module is enabled."),
-        }
-        base["workspace_title"], base["workspace_subtitle"] = role_copy.get(
-            user.role, (f"{user.role_label} workspace", "Your authorised tools will appear here.")
-        )
 
     return render(request, "dashboard/role_home.html", base)
 
@@ -240,6 +237,22 @@ def _role_dashboard(request, today):
 @login_required
 def home(request):
     today = timezone.localdate()
+    if request.method == "POST":
+        user = request.user
+        if user.role not in DEPARTMENTS or not user.school_id or user.is_superuser:
+            return HttpResponseForbidden()
+        form = TaskForm(user.role, request.POST)
+        if not form.is_valid():
+            return _role_dashboard(request, today, form)
+        with transaction.atomic():
+            task = form.save(commit=False)
+            task.owner = user
+            task.school_id = user.school_id
+            task.role = user.role
+            task.save()
+            log_action(user, "create", task, "Added a department task.")
+        messages.success(request, "Task added.")
+        return redirect("dashboard:home")
     if request.user.role in {"teacher", "class_teacher"}:
         return _teacher_dashboard(request, today)
     if not (request.user.is_superuser or request.user.role in {"super_admin", "admin"}):

@@ -2,41 +2,51 @@
 
 {% block title %}{{ workspace_title }}{% endblock %}
 {% block page_title %}{{ workspace_title }}{% endblock %}
-{% block page_subtitle %}Welcome back, {{ request.user.first_name|default:request.user.username }} — {{ workspace_subtitle }}{% endblock %}
+{% block page_subtitle %}Welcome back, {{ request.user.first_name|default:request.user.username }}{% endblock %}
 
 {% block content %}
 <section class="ica-card overflow-hidden mb-6">
   <div class="p-6 lg:p-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" style="background:linear-gradient(135deg,rgba(23,104,179,.10),rgba(22,200,208,.08));">
     <div>
       <span class="ica-badge ica-badge-info mb-3">{{ request.user.role_label }}</span>
-      <h2 class="font-display text-2xl font-bold" style="color:#092A48">{{ workspace_title }}</h2>
+      <h2 class="font-display text-2xl font-bold" style="color:#092A48">{% if learner %}{{ learner.full_name }}{% if enrollment %} · {{ enrollment.classroom.name }}{% endif %}{% elif department and request.user.school_id %}{{ request.user.school.name }}{% else %}{{ workspace_title }}{% endif %}</h2>
       <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{{ workspace_subtitle }}</p>
     </div>
     <div class="rounded-xl border border-white/70 bg-white/80 px-4 py-3 min-w-[180px]">
-      <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Academic year</p>
+      <p class="text-xs font-semibold tracking-wide text-slate-600">Academic year</p>
       <p class="mt-1 font-display font-semibold" style="color:#092A48">{{ active_year.name|default:"Not configured" }}</p>
     </div>
   </div>
 </section>
 
+{% if department %}{% include "departments/overview.html" %}{% endif %}
 {% if metrics %}
-<section aria-label="Workspace summary" class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
+<section aria-label="Workspace summary" class="grid {% if department or student_portal %}grid-cols-2{% else %}grid-cols-1 sm:grid-cols-2{% endif %} gap-4 lg:grid-cols-4 mb-6">
   {% for metric in metrics %}
+  {% if metric.key %}
+  <a href="?list={{ metric.key }}#tasks" class="ica-card p-5 hover:bg-blue-50 transition-colors {% if selection == metric.key %}ring-2 ring-blue-700{% endif %}" {% if selection == metric.key %}aria-current="true"{% endif %}>
+  {% else %}
   <article class="ica-card p-5">
-    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ metric.label }}</p>
+  {% endif %}
+    <p class="text-xs font-semibold tracking-wide text-slate-600">{{ metric.label }}</p>
     <p class="mt-2 font-display text-3xl font-bold" style="color:#092A48">{{ metric.value }}</p>
-  </article>
+  {% if metric.key %}</a>{% else %}</article>{% endif %}
   {% endfor %}
 </section>
 {% endif %}
 
+{% if department %}
+  {% include "dashboard/department.html" %}
+{% elif student_portal %}
+  {% include "dashboard/student.html" %}
+{% else %}
 <div class="grid gap-6 lg:grid-cols-3">
   <section class="ica-card p-6 {% if recent_items or parent_homework %}lg:col-span-1{% else %}lg:col-span-2{% endif %}">
     <h2 class="font-display font-semibold" style="color:#092A48">Authorised actions</h2>
     <p class="mt-1 mb-4 text-sm text-slate-500">Only tools available to your assigned role are shown.</p>
     <div class="space-y-2">
       {% for action in actions %}
-      <a href="{{ action.url }}" class="group flex min-h-[60px] items-center justify-between gap-4 rounded-xl border border-slate-100 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <a href="{{ action.url }}" class="group flex min-h-[60px] items-center justify-between gap-4 rounded-xl border border-slate-100 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50/50 focus-visible:ring-2 focus-visible:ring-blue-500">
         <span class="min-w-0">
           <span class="block text-sm font-semibold text-slate-800">{{ action.label }}</span>
           <span class="mt-0.5 block text-xs leading-5 text-slate-500">{{ action.description }}</span>
@@ -90,4 +100,5 @@
   </section>
   {% endif %}
 </div>
+{% endif %}
 {% endblock %}

@@ -4,8 +4,13 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.academics.models import AcademicYear, ClassRoom, EducationLevel, Subject, TeacherAssignment, Term
+from apps.academics.models import (
+    AcademicYear, ClassRoom, EducationLevel, HomeworkAssignment, Subject, TeacherAssignment, Term, TimetableEntry,
+)
 from apps.accounts.models import User
+from apps.assessments.models import Assessment, AssessmentScore, ReportCard
+from apps.audit.models import AuditLog
+from apps.dashboard.models import DepartmentTask
 from apps.organisations.models import Campus, School
 from apps.students.models import Enrollment, Student
 
@@ -84,6 +89,154 @@ class RoleSeparatedDashboardTests(TestCase):
         self.assertNotContains(response, "Start an application")
         self.assertEqual(response.context["stats"]["my_classes"], 1)
         self.assertEqual(response.context["stats"]["my_students"], 1)
+
+    def test_department_login_and_task_lifecycle(self):
+        activities = {
+            "librarian": "Loan return", "hr_officer": "Leave review", "nurse": "Clinic appointment",
+            "counsellor": "Appointment", "transport_officer": "Vehicle check", "storekeeper": "Stock count",
+        }
+        for role, activity in activities.items():
+            with self.subTest(role=role):
+                user = User.objects.create_user(role, password="test-password", role=role, school=self.school)
+                page = self.client.post(reverse("accounts:login"), {
+                    "username": role, "password": "test-password",
+                }, follow=True)
+                self.assertContains(page, activity)
+                self.assertNotContains(page, "Users &amp; Roles")
+                response = self.client.post("/", {
+                    "activity": activity, "due_on": timezone.localdate(), "reference": "ABC123",
+                    "owner": self.teacher.pk, "role": "admin",
+                }, follow=True)
+                task = DepartmentTask.objects.get(owner=user, role=role, school=self.school)
+                self.assertEqual(task.reference, "" if role in {"nurse", "counsellor"} else "ABC123")
+                self.assertNotContains(response, "Role separation active")
+                self.assertEqual([m["value"] for m in response.context["metrics"]], [1, 0, 1, 0])
+                url = reverse("dashboard:update_task", args=[task.pk])
+                self.assertEqual(self.client.get(url).status_code, 405)
+                self.client.post(url, {"action": "complete"})
+                self.assertContains(self.client.get("/?list=done"), "Reopen")
+                self.client.post(url, {"action": "reopen"})
+                task.refresh_from_db()
+                self.assertIsNone(task.completed_at)
+                self.client.logout()
+        self.assertFalse(AuditLog.objects.filter(target_repr__contains="ABC123").exists())
+
+    def test_open_task_filters_and_pagination(self):
+        user = User.objects.create_user("staff", role="librarian", school=self.school)
+        self.client.force_login(user)
+        for offset, count in [(-1, 11), (0, 1), (1, 1)]:
+            for index in range(count):
+                DepartmentTask.objects.create(
+                    owner=user, role=user.role, school=self.school, activity="Loan return",
+                    reference=f"ID-{offset}-{index}", due_on=timezone.localdate() + datetime.timedelta(days=offset),
+                )
+        page = self.client.get("/?list=overdue")
+        self.assertEqual([m["value"] for m in page.context["metrics"]], [13, 11, 1, 0])
+        self.assertContains(page, "?list=overdue&amp;page=2#tasks")
+        self.assertNotContains(page, "ID-0-0")
+        self.assertContains(self.client.get("/?list=overdue&page=2"), "ID--1-10")
+        self.assertContains(self.client.get("/?list=today"), "ID-0-0")
+
+    def test_task_scope_and_validation(self):
+        staff = User.objects.create_user("desk", role="librarian", school=self.school)
+        self.client.force_login(staff)
+        self.client.post("/", {"activity": "Vehicle check", "due_on": timezone.localdate()})
+        self.assertFalse(DepartmentTask.objects.exists())
+        other_school = School.objects.create(name="Another school", code="ALT")
+        colleague = User.objects.create_user("other", role="librarian", school=self.school)
+        for owner, school, role in [
+            (colleague, self.school, staff.role), (staff, other_school, staff.role), (staff, self.school, "nurse"),
+        ]:
+            task = DepartmentTask.objects.create(
+                owner=owner, school=school, role=role, due_on=timezone.localdate(), activity="Hidden activity",
+            )
+            url = reverse("dashboard:update_task", args=[task.pk])
+            self.assertEqual(self.client.post(url, {"action": "complete"}).status_code, 404)
+        page = self.client.get("/")
+        self.assertNotContains(page, "Hidden activity")
+        self.assertNotContains(page, "Another school")
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.post("/", {}).status_code, 403)
+        self.assertEqual(self.client.post(url, {"action": "complete"}).status_code, 403)
+        staff.school = None
+        staff.save()
+        self.client.force_login(staff)
+        self.assertContains(self.client.get("/"), "assign your school")
+        self.assertEqual(self.client.post("/", {}).status_code, 403)
+
+    def test_only_admin_can_link_an_eligible_student_account(self):
+        account = User.objects.create_user("learner", role="student", school=self.school)
+        other = School.objects.create(name="Another school", code="ALT")
+        wrong = User.objects.create_user("outsider", role="student", school=other)
+        learner = self.assigned_student
+        url = reverse("students:student_edit", args=[learner.pk])
+        data = {
+            "school": self.school.pk, "campus": self.campus.pk, "admission_number": learner.admission_number,
+            "first_name": learner.first_name, "last_name": learner.last_name, "date_of_birth": learner.date_of_birth,
+            "gender": learner.gender, "status": learner.status, "admission_date": learner.admission_date,
+            "user": account.pk,
+        }
+        self.client.force_login(User.objects.create_user("front", role="receptionist", school=self.school))
+        self.assertNotContains(self.client.get(url), "Student portal account")
+        self.client.post(url, data)
+        learner.refresh_from_db()
+        self.assertIsNone(learner.user_id)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(url), "@learner")
+        for invalid in [wrong, self.teacher]:
+            page = self.client.post(url, {**data, "user": invalid.pk})
+            self.assertIn("user", page.context["form"].errors)
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        learner.refresh_from_db()
+        self.assertEqual(learner.user, account)
+        self.assertNotContains(self.client.get(reverse("students:student_edit", args=[self.other_student.pk])), "@learner")
+
+    def test_student_sees_only_own_published_data_and_current_learning(self):
+        user = User.objects.create_user("student", role="student", school=self.school)
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/"), "Connect your learner record")
+        self.assigned_student.user = user
+        self.assigned_student.save()
+        scope = dict(school=self.school, teacher=self.teacher, subject=self.subject, term=self.term)
+        for classroom, label in [(self.assigned_class, "Assigned"), (self.other_class, "Hidden")]:
+            HomeworkAssignment.objects.create(
+                **scope, classroom=classroom, title=f"{label} homework", assigned_on=timezone.localdate(),
+                due_at=timezone.now() + datetime.timedelta(days=1), status="published",
+            )
+        scope["classroom"] = self.assigned_class
+        TimetableEntry.objects.create(
+            **scope, campus=self.campus, weekday=1, start_time="09:00", end_time="10:00", room="Room 12",
+        )
+        HomeworkAssignment.objects.create(
+            **scope, title="Draft homework", assigned_on=timezone.localdate(),
+            due_at=timezone.now() + datetime.timedelta(days=1),
+        )
+        for status in ["draft", "published"]:
+            test = Assessment.objects.create(
+                **scope, title=f"{status} quiz", status=status, assessment_date=timezone.localdate(),
+            )
+            AssessmentScore.objects.create(student=self.assigned_student, assessment=test, score=0)
+            AssessmentScore.objects.create(student=self.other_student, assessment=test, score=91, comment="Private mark")
+        report = ReportCard.objects.create(
+            student=self.assigned_student, school=self.school, classroom=self.assigned_class,
+            term=self.term, teacher_comment="Personal report",
+        )
+        page = self.client.get("/")
+        for visible in ["Assigned homework", "Room 12", "published quiz", "0 / 100"]:
+            self.assertContains(page, visible)
+        for hidden in ["Hidden homework", "Draft homework", "Private mark", "draft quiz", "Personal report"]:
+            self.assertNotContains(page, hidden)
+        report.status = "published"
+        report.save()
+        self.term.status = "closed"
+        self.term.save()
+        page = self.client.get("/")
+        self.assertContains(page, "Personal report")
+        self.assertNotContains(page, "Room 12")
+        self.assertNotContains(page, "Assigned homework")
+        user.school = School.objects.create(name="New School", code="NEW")
+        user.save()
+        self.assertNotContains(self.client.get("/"), "Personal report")
 
     def test_responsive_shell_exposes_scrollable_sidebar_and_logout(self):
         self.client.force_login(self.teacher)

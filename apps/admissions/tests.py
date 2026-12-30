@@ -108,7 +108,7 @@ class AdmissionWorkflowTests(TestCase):
                 "decision": "approved",
                 "reason": "Meets entry requirements.",
                 "conditions": "Submit original birth certificate.",
-                "expires_on": "2026-10-01",
+                "expires_on": (timezone.localdate() + datetime.timedelta(days=7)).isoformat(),
             },
         )
         self.assertEqual(response.status_code, 302)

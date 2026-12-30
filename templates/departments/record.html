@@ -1,0 +1,46 @@
+{% if key == "staff" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.employee }} · {{ entry.staff_number }}</h3>
+  <p>{{ entry.job_title }} · {{ entry.department }} <span class="ica-badge ica-badge-info">{{ entry.get_status_display }}</span></p>
+  <p>Joined {{ entry.joined_on|date:"j M Y" }} · {% if entry.contract_end %}Contract end {{ entry.contract_end|date:"j M Y" }}{% else %}Ongoing contract{% endif %}</p>
+{% elif key == "leave" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.employee }} · {{ entry.get_category_display }}</h3>
+  <p>{{ entry.start_date|date:"j M Y" }} – {{ entry.end_date|date:"j M Y" }}</p>
+  <span class="ica-badge ica-badge-info">{{ entry.get_status_display }}</span>
+  {% if entry.reviewed_at %}{{ entry.reviewed_by }} · {{ entry.reviewed_at|date:"j M Y, H:i" }}{% endif %}
+{% elif key == "books" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.title }} · {{ entry.accession }}</h3>
+  <p>{{ entry.author }}{% if entry.shelf %} · Shelf {{ entry.shelf }}{% endif %}</p>
+  {% if entry.on_loan %}<span class="ica-badge ica-badge-neutral">On loan</span>{% else %}<span class="ica-badge ica-badge-success">Available</span>{% endif %}
+{% elif key == "loans" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.book }}</h3>
+  <p>{{ entry.borrower }} · Issued {{ entry.created_at|date:"j M Y" }}</p>
+  {% if entry.returned_at %}<p>Returned {{ entry.returned_at|date:"j M Y" }} to {{ entry.received_by }}</p>
+  {% else %}<p>Due {{ entry.due_on|date:"j M Y" }} {% if entry.due_on < today %}<span class="ica-badge ica-badge-danger">Overdue</span>{% endif %}</p>{% endif %}
+{% elif key == "items" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.name }} · {{ entry.code }}</h3>
+  <p><strong>{{ entry.balance }} {{ entry.unit }}</strong> in stock · Reorder at {{ entry.reorder_level }}</p>
+  {% if entry.balance <= entry.reorder_level %}<span class="ica-badge ica-badge-danger">Reorder</span>{% endif %}
+{% elif key == "movements" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.item.name }} · {{ entry.reference }}</h3>
+  <p>{{ entry.get_direction_display }} · {{ entry.quantity }} {{ entry.item.unit }} · Balance {{ entry.balance_after }}</p>
+  <p>{{ entry.created_by }} · {{ entry.created_at|date:"j M Y, H:i" }}</p>
+{% elif key == "vehicles" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.registration }}</h3>
+  <p>{{ entry.seats }} passenger seat{{ entry.seats|pluralize }}</p>
+{% elif key == "routes" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.name }}</h3>
+  <p>{{ entry.stops }}</p>
+{% elif key == "trips" %}
+  <h3 class="font-semibold text-slate-900">{{ entry.route }} · {{ entry.vehicle.registration }}</h3>
+  <p>{{ entry.departure|date:"j M Y, H:i" }} – {{ entry.arrival|date:"j M Y, H:i" }}</p>
+  <p>Driver · {{ entry.driver }} <span class="ica-badge ica-badge-info">{{ entry.get_status_display }}</span></p>
+  <details>
+    <summary class="cursor-pointer py-3 font-semibold text-blue-800">Passenger list ({{ entry.passengers.count }})</summary>
+    <ul>{% for student in entry.passengers.all %}<li>{{ student }}</li>{% endfor %}</ul>
+  </details>
+{% elif private %}
+  <h3 class="font-semibold text-slate-900">{{ entry.student }}</h3>
+  <p>{{ entry.scheduled_at|date:"D j M Y, H:i" }} <span class="ica-badge ica-badge-info">{{ entry.get_status_display }}</span></p>
+  {% if entry.follow_up_of_id %}<p>Follow-up visit</p>{% endif %}
+  {% if entry.follow_up %}<p>Follow-up · {{ entry.follow_up.scheduled_at|date:"j M Y, H:i" }} ({{ entry.follow_up.get_status_display }})</p>{% endif %}
+{% endif %}

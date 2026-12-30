@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from .models import Enrollment, Guardian, Student, StudentGuardian
 
@@ -6,15 +7,31 @@ TEXT = "ica-input"
 
 
 class StudentForm(forms.ModelForm):
+    def __init__(self, *args, link_account=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not link_account or not self.instance.pk:
+            self.fields.pop("user")
+            return
+        field = self.fields["user"]
+        field.label = "Student portal account"
+        field.help_text = "Check the username carefully. This account will see this learner’s classes and results."
+        field.queryset = field.queryset.filter(
+            Q(student_profile__isnull=True) | Q(student_profile=self.instance),
+            Q(campus_id=self.instance.campus_id) | Q(campus__isnull=True),
+            school_id=self.instance.school_id, role="student",
+        )
+        field.label_from_instance = lambda account: f"{account} (@{account.username})"
+
     class Meta:
         model = Student
         fields = [
             "school", "campus", "admission_number", "first_name", "middle_name", "last_name",
             "date_of_birth", "gender", "photo", "admission_date", "previous_school", "address",
-            "medical_notes", "status",
+            "medical_notes", "status", "user",
         ]
         widgets = {
             "school": forms.Select(attrs={"class": TEXT}),
+            "user": forms.Select(attrs={"class": TEXT}),
             "campus": forms.Select(attrs={"class": TEXT}),
             "admission_number": forms.TextInput(attrs={"class": TEXT, "placeholder": "e.g. ICA/2026/001"}),
             "first_name": forms.TextInput(attrs={"class": TEXT}),

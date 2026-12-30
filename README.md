@@ -65,6 +65,47 @@ Open http://127.0.0.1:8000/ and sign in:
 
 **Change these credentials before any real deployment.**
 
+## Student and department dashboards
+
+The default home page uses the signed-in account's role. To enable the student
+portal, create a Student account with the learner's school and campus. As an
+administrator, open Student Records, edit the existing learner, select the
+correct username under Student portal account and save. Clear the selection
+to unlink it. Accounts are never matched by name or email.
+
+Active learners see their latest 10 published marks and 3 published term
+reports. An active enrolment in the active academic year and an active term
+enable the weekly timetable and upcoming published homework.
+
+HR, library, school health, transport, stores and counselling staff can
+add, filter, complete and reopen personal tasks. Tasks are scoped to the
+account, school and role. Health and counselling tasks only take an activity
+and due date. The dashboard links above these personal tasks open the
+department's operational registers.
+
+## Department registers
+
+Assign each officer a school and the appropriate role in Users & Roles.
+The sidebar and dashboard show the registers for that role. Within their
+assigned school, administrators can also manage the first four areas below.
+An account without a school cannot access any register.
+
+| Area | Workflow |
+| --- | --- |
+| HR | Link staff accounts to employment records. Track onboarding, job titles and contract dates. File leave requests for staff. A different HR officer or administrator must approve or decline. Employment status and sign-in permissions are independent. |
+| Library | Catalogue each physical copy with a unique accession number. Issue to an active learner, monitor overdue loans and record returns. |
+| Stores | Create an item with a unit and reorder level. Receive and issue quantities with a distinct reference per item and direction. Record a reversing movement to correct a mistake. |
+| Transport | Add routes and vehicles, then plan a trip with a transport officer as driver and a learner passenger list. Start, finish or cancel a planned journey. |
+| School health | Nurses book visits, record attendance or referrals and schedule follow-ups. |
+| Counselling | Counsellors book sessions and track outcomes and follow-ups separately from clinic visits. |
+
+Appointments are visible through the portal only to the practitioner who
+created them, while assigned to that role and school. No clinical notes,
+diagnoses or counselling narratives are collected. Audit entries record
+appointment changes without the learner's name or appointment details.
+These registers do not include payroll, live vehicle tracking or medical
+treatment management.
+
 ## Project layout
 
 ```
@@ -75,6 +116,7 @@ apps/
   academics/       AcademicYear, Term, EducationLevel, ClassRoom, Subject, GradeScale
   audit/           AuditLog + middleware + log_action() helper
   dashboard/       role-aware landing page
+  departments/     staff, leave, circulation, inventory, transport and appointment registers
   students/        student, guardian, emergency-contact and enrolment records
   admissions/      applications, documents, interviews, decisions, offers and conversion
   attendance/      daily registers, learner marks, submission and absence reporting

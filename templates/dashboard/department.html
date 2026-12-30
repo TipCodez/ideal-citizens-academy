@@ -1,0 +1,57 @@
+{% if task_form %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="ica-card p-6 xl:col-span-2 scroll-mt-28" id="tasks">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-display font-semibold">{{ task_heading }}</h2>
+      {% if selection != "open" %}<a href="?list=open#tasks" class="ica-btn ica-btn-ghost">All open tasks</a>{% endif %}
+    </div>
+    <ul class="mt-4 divide-y divide-slate-100">
+      {% for task in task_page %}
+      <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div class="min-w-0">
+          <p class="font-semibold text-slate-800">{{ task.activity }}{% if task.reference %} · {{ task.reference }}{% endif %}</p>
+          <p class="mt-1 text-sm text-slate-600">
+            {% if completed %}Completed {{ task.completed_at|date:"j M Y" }}
+            {% elif task.due_on < today %}<span class="font-semibold text-red-700">Overdue</span> · {{ task.due_on|date:"j M Y" }}
+            {% elif task.due_on == today %}<span class="font-semibold text-blue-700">Due today</span>
+            {% else %}Due {{ task.due_on|date:"j M Y" }}{% endif %}
+          </p>
+        </div>
+        <form method="post" action="{% url 'dashboard:update_task' task.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="ica-btn ica-btn-ghost" name="action" value="{% if completed %}reopen{% else %}complete{% endif %}">
+            {% if completed %}Reopen{% else %}Complete{% endif %}<span class="sr-only"> {{ task.activity }} {{ task.reference }} due {{ task.due_on }}</span>
+          </button>
+        </form>
+      </li>
+      {% empty %}
+      <li class="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
+        {% if completed %}Completed tasks will appear here.
+        {% elif selection == "today" %}No tasks due today.
+        {% elif selection == "overdue" %}No overdue tasks.
+        {% else %}No open tasks. <a href="#add-task" class="font-semibold text-blue-700 underline">Add a task</a> to plan your day.{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if task_page.has_other_pages %}
+    <nav aria-label="Task pages" class="flex flex-wrap items-center gap-3 mt-4 text-sm">
+      {% if task_page.has_previous %}<a class="ica-btn ica-btn-ghost" href="?list={{ selection }}&amp;page={{ task_page.previous_page_number }}#tasks">Previous</a>{% endif %}
+      Page {{ task_page.number }} of {{ task_page.paginator.num_pages }}
+      {% if task_page.has_next %}<a class="ica-btn ica-btn-ghost" href="?list={{ selection }}&amp;page={{ task_page.next_page_number }}#tasks">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+  <section class="ica-card p-6 self-start scroll-mt-28" id="add-task">
+    <h2 class="font-display font-semibold">Add a task</h2>
+    <p class="mt-1 text-sm text-slate-600">Only you can see this list.</p>
+    <form method="post" action="{% url 'dashboard:home' %}" class="mt-4 space-y-4">
+      {% csrf_token %}
+      {{ task_form.non_field_errors }}
+      {% for field in task_form %}{% include "partials/field.html" %}{% endfor %}
+      <button type="submit" class="ica-btn ica-btn-primary w-full">Add task</button>
+    </form>
+  </section>
+</div>
+{% else %}
+<p class="ica-card p-6">Ask an administrator to assign your school before adding tasks.</p>
+{% endif %}
