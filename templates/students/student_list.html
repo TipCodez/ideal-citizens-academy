@@ -13,10 +13,21 @@
         {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
       <button class="ica-btn ica-btn-ghost" type="submit">Filter</button>
+      {% if missing_guardian %}<input type="hidden" name="guardian" value="missing">{% endif %}
     </form>
     {% if can_manage %}<a href="{% url 'students:student_create' %}" class="ica-btn ica-btn-primary">Add student</a>{% endif %}
   </div>
 
+  {% if can_manage %}
+  <div class="flex flex-wrap items-center gap-3">
+    {% if missing_guardian %}
+    <h2 class="font-display font-semibold">Students without a guardian</h2>
+    <a href="{% url 'students:student_list' %}" class="ica-btn ica-btn-ghost">Show all students</a>
+    {% else %}
+    <a href="?guardian=missing" class="ica-btn ica-btn-ghost">Students without a guardian</a>
+    {% endif %}
+  </div>
+  {% endif %}
   <div class="ica-card overflow-x-auto animate-fade-up">
     {% if students %}
     <table class="ica-table">
@@ -29,16 +40,23 @@
           <td>{{ student.campus.name }}</td>
           <td>{% with enrolment=student.current_enrollment %}{% if enrolment %}{{ enrolment.classroom.name }}{% else %}<span class="text-slate-400">Not enrolled</span>{% endif %}{% endwith %}</td>
           <td><span class="ica-badge {% if student.status == 'active' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ student.get_status_display }}</span></td>
-          <td class="text-right"><a href="{% url 'students:student_detail' student.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">View</a></td>
+          <td class="text-right">
+            {% if missing_guardian %}<a href="{% url 'students:guardian_link' student.pk %}" class="ica-btn ica-btn-primary">Link guardian</a>
+            {% else %}<a href="{% url 'students:student_detail' student.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">View</a>{% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
     {% else %}
     <div class="ica-empty">
+      {% if missing_guardian %}
+      <p class="font-display font-semibold text-lg mb-1">No missing guardian links for this selection</p>
+      {% else %}
       <p class="font-display font-semibold text-lg mb-1">No students found</p>
       <p class="text-sm mb-4">Add the first learner or adjust the current filters.</p>
       {% if can_manage %}<a href="{% url 'students:student_create' %}" class="ica-btn ica-btn-primary">Add student</a>{% endif %}
+      {% endif %}
     </div>
     {% endif %}
   </div>

@@ -10,7 +10,15 @@
   </div>
   <div class="ica-card overflow-x-auto">
     {% if guardians %}<table class="ica-table"><thead><tr><th>Guardian</th><th>Phone</th><th>Email</th><th>Linked learners</th><th></th></tr></thead><tbody>
-      {% for guardian in guardians %}<tr><td class="font-semibold">{{ guardian }}</td><td>{{ guardian.phone }}</td><td>{{ guardian.email|default:"—" }}</td><td>{{ guardian.student_links.count }}</td><td class="text-right">{% if can_manage %}<a class="ica-btn ica-btn-ghost ica-btn-sm" href="{% url 'students:guardian_edit' guardian.pk %}">Edit</a>{% endif %}</td></tr>{% endfor %}
+      {% for guardian in guardians %}<tr>
+        <td class="font-semibold">{{ guardian }}</td><td>{{ guardian.phone }}</td><td>{{ guardian.email|default:"—" }}</td>
+        <td>
+          {% for link in guardian.visible_links %}
+          <a class="block py-2 font-semibold text-blue-800 hover:underline" href="{% url 'students:student_detail' link.student_id %}">{{ link.student.full_name }} · {{ link.student.admission_number }}</a>
+          {% empty %}No linked learners{% endfor %}
+        </td>
+        <td class="text-right">{% if can_manage %}<a class="ica-btn ica-btn-ghost ica-btn-sm" href="{% url 'students:guardian_edit' guardian.pk %}">Edit</a>{% endif %}</td>
+      </tr>{% endfor %}
     </tbody></table>{% else %}<div class="ica-empty"><p>No guardians found.</p></div>{% endif %}
   </div>
 </div>

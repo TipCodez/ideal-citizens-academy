@@ -1,0 +1,31 @@
+<section class="border-t border-slate-100 pt-5 space-y-5" x-data="{ existing: false }" x-init="existing = !!$el.querySelector('select[name=guardian]').value">
+  <div>
+    <h2 class="font-display font-semibold">{% if link_form.is_primary %}Additional guardian{% else %}Primary guardian{% endif %}</h2>
+    <p class="mt-1 text-sm text-slate-600">Select a verified contact for a sibling or enter a new guardian’s details. Check the name and phone number before linking.</p>
+  </div>
+  {{ link_form.non_field_errors }}
+  <div class="grid sm:grid-cols-2 gap-5">
+    <div @change="existing = !!$event.target.value">
+      {% include "partials/field.html" with field=link_form.guardian %}
+    </div>
+    {% include "partials/field.html" with field=link_form.relationship %}
+  </div>
+  <fieldset x-show="!existing" :disabled="existing" class="min-w-0">
+    <legend class="sr-only">New guardian details</legend>
+    {% if contact_form.non_field_errors %}<div role="alert" class="ica-field-error mb-3">{{ contact_form.non_field_errors }}</div>{% endif %}
+    <div class="grid sm:grid-cols-2 gap-5">
+      {% for field in contact_form %}
+        {% include "partials/field.html" %}
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend class="text-sm font-semibold">Guardian permissions</legend>
+    <div class="grid sm:grid-cols-2 gap-x-5 text-sm">
+      {% if link_form.is_primary %}<label class="flex items-center gap-2 min-h-[44px]">{{ link_form.is_primary }} Make primary guardian</label>{% endif %}
+      <label class="flex items-center gap-2 min-h-[44px]">{{ link_form.can_pick_up }} Authorised to pick up</label>
+      <label class="flex items-center gap-2 min-h-[44px]">{{ link_form.receives_academic_updates }} Receives academic updates</label>
+      <label class="flex items-center gap-2 min-h-[44px]">{{ link_form.receives_financial_updates }} Receives financial updates</label>
+    </div>
+  </fieldset>
+</section>

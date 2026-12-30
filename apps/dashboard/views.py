@@ -100,6 +100,7 @@ def _role_dashboard(request, today, task_form=None):
         applications = AdmissionApplication.objects.filter(school_id=school_id)
         assessments = Assessment.objects.filter(school_id=school_id)
         base.update(
+            missing_guardians=Student.objects.filter(school_id=school_id, guardian_links__isnull=True).count(),
             workspace_title="Leadership overview",
             workspace_subtitle="Monitor academic delivery, admissions, and daily attendance.",
             metrics=[

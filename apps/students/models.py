@@ -10,7 +10,6 @@ class Student(TimeStampedModel):
     class Gender(models.TextChoices):
         FEMALE = "female", "Female"
         MALE = "male", "Male"
-        OTHER = "other", "Other / prefer not to say"
 
     class Status(models.TextChoices):
         APPLICANT = "applicant", "Applicant"

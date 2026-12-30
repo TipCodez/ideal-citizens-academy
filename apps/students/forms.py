@@ -49,12 +49,48 @@ class StudentForm(forms.ModelForm):
 
 
 class GuardianForm(forms.ModelForm):
+    def __init__(self, *args, link_account=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not link_account or not self.instance.pk:
+            self.fields.pop("user")
+            return
+        field = self.fields["user"]
+        field.label = "Parent portal account"
+        field.help_text = "Verify the username. This account can see the learners linked to this guardian."
+        field.queryset = field.queryset.filter(
+            Q(guardian_profile__isnull=True) | Q(guardian_profile=self.instance),
+            school_id=self.instance.school_id, role="parent",
+        )
+        field.label_from_instance = lambda account: f"{account} (@{account.username})"
+
     class Meta:
         model = Guardian
-        fields = ["school", "first_name", "last_name", "phone", "alternate_phone", "email", "occupation", "address"]
+        fields = ["school", "first_name", "last_name", "phone", "alternate_phone", "email", "occupation", "address", "user"]
         widgets = {field: forms.TextInput(attrs={"class": TEXT}) for field in fields}
         widgets["school"] = forms.Select(attrs={"class": TEXT})
+        widgets["user"] = forms.Select(attrs={"class": TEXT})
         widgets["email"] = forms.EmailInput(attrs={"class": TEXT})
+
+
+class NewGuardianForm(forms.ModelForm):
+    """The learner supplies the school. Portal access is assigned separately."""
+
+    class Meta:
+        model = Guardian
+        fields = ["first_name", "last_name", "phone", "alternate_phone", "email", "occupation", "address"]
+        widgets = GuardianForm.Meta.widgets
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.school_id and all(data.get(k) for k in ("first_name", "last_name", "phone")):
+            if Guardian.objects.filter(
+                school_id=self.instance.school_id, first_name__iexact=data["first_name"],
+                last_name__iexact=data["last_name"], phone=data["phone"],
+            ).exists():
+                raise forms.ValidationError(
+                    "A guardian with this name and phone number already exists. Verify and select their record above."
+                )
+        return data
 
 
 class StudentGuardianForm(forms.ModelForm):
@@ -73,10 +109,18 @@ class StudentGuardianForm(forms.ModelForm):
             "receives_financial_updates": forms.CheckboxInput(attrs={"class": "ica-checkbox"}),
         }
 
-    def __init__(self, *args, student=None, **kwargs):
+    def __init__(self, *args, student=None, guardians, **kwargs):
         super().__init__(*args, **kwargs)
-        if student:
-            self.fields["guardian"].queryset = Guardian.objects.filter(school=student.school)
+        field = self.fields["guardian"]
+        field.required = False
+        field.label = "Guardian record"
+        field.empty_label = "Create a new guardian"
+        field.queryset = guardians
+        field.label_from_instance = lambda guardian: f"{guardian} · {guardian.phone} ({guardian.school.code})"
+        if student and student.pk:
+            field.queryset = guardians.filter(school=student.school).exclude(student_links__student=student)
+        if not student or not student.guardian_links.exists():
+            self.fields.pop("is_primary")
 
 
 class EnrollmentForm(forms.ModelForm):

@@ -7,6 +7,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.organisations.models import TimeStampedModel
+from apps.students.models import Student
 
 
 class AdmissionApplication(TimeStampedModel):
@@ -41,7 +42,7 @@ class AdmissionApplication(TimeStampedModel):
     middle_name = models.CharField(max_length=80, blank=True)
     last_name = models.CharField(max_length=80)
     date_of_birth = models.DateField()
-    gender = models.CharField(max_length=12, choices=[("female", "Female"), ("male", "Male"), ("other", "Other / prefer not to say")])
+    gender = models.CharField(max_length=12, choices=Student.Gender.choices)
     previous_school = models.CharField(max_length=150, blank=True)
     home_address = models.CharField(max_length=255, blank=True)
     medical_notes = models.TextField(blank=True)

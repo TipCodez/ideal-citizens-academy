@@ -19,6 +19,20 @@
   </div>
 </section>
 
+{% if request.user.role == "headteacher" and request.user.school_id %}
+<section class="ica-card mb-6 p-5" aria-label="Student admissions">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 class="font-display font-semibold">Students and guardians</h2>
+    <a href="{% url 'students:student_list' %}?guardian=missing" class="inline-flex items-center min-h-[44px] text-sm font-semibold text-blue-800 hover:underline">{{ missing_guardians }} student{{ missing_guardians|pluralize }} without a guardian</a>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <a class="ica-btn ica-btn-primary" href="{% url 'students:student_create' %}">Add student</a>
+    <a class="ica-btn ica-btn-ghost" href="{% url 'admissions:application_create' %}">Start application</a>
+    <a class="ica-btn ica-btn-ghost" href="{% url 'students:student_list' %}">Student records</a>
+    <a class="ica-btn ica-btn-ghost" href="{% url 'students:guardian_list' %}">Guardian records</a>
+  </div>
+</section>
+{% endif %}
 {% if department %}{% include "departments/overview.html" %}{% endif %}
 {% if metrics %}
 <section aria-label="Workspace summary" class="grid {% if department or student_portal %}grid-cols-2{% else %}grid-cols-1 sm:grid-cols-2{% endif %} gap-4 lg:grid-cols-4 mb-6">

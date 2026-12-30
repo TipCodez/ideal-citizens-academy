@@ -9,6 +9,7 @@
     {% include "partials/field.html" with field=form.last_name %}{% include "partials/field.html" with field=form.phone %}
     {% include "partials/field.html" with field=form.alternate_phone %}{% include "partials/field.html" with field=form.email %}
     {% include "partials/field.html" with field=form.occupation %}{% include "partials/field.html" with field=form.address %}
+    {% if form.user %}<div class="sm:col-span-2">{% include "partials/field.html" with field=form.user %}</div>{% endif %}
   </div>
   <div class="flex justify-end gap-3 border-t border-slate-100 pt-5"><a href="{% url 'students:guardian_list' %}" class="ica-btn ica-btn-ghost">Cancel</a><button class="ica-btn ica-btn-primary">Save guardian</button></div>
 </form>

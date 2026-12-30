@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if student %}Edit student{% else %}Add student{% endif %}{% endblock %}
 {% block page_title %}{% if student %}Edit {{ student.full_name }}{% else %}Add a student{% endif %}{% endblock %}
-{% block page_subtitle %}Create the learner's authoritative biodata record.{% endblock %}
+{% block page_subtitle %}{% if student %}Update learner information.{% else %}Register a learner and their primary guardian together.{% endif %}{% endblock %}
 
 {% block content %}
 <form method="post" enctype="multipart/form-data" class="ica-card p-7 space-y-6 max-w-4xl animate-fade-up">
@@ -39,9 +39,10 @@
       <div class="sm:col-span-2">{% include "partials/field.html" with field=form.medical_notes %}</div>
     </div>
   </div>
+  {% if link_form %}{% include "students/guardian_intake.html" %}{% endif %}
   <div class="flex justify-end gap-3 border-t border-slate-100 pt-5">
     <a href="{% if student %}{% url 'students:student_detail' student.pk %}{% else %}{% url 'students:student_list' %}{% endif %}" class="ica-btn ica-btn-ghost">Cancel</a>
-    <button type="submit" class="ica-btn ica-btn-primary">Save student</button>
+    <button type="submit" class="ica-btn ica-btn-primary">{% if student %}Save student{% else %}Save student and guardian{% endif %}</button>
   </div>
 </form>
 {% endblock %}

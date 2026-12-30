@@ -1,15 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.audit.utils import log_action
 from apps.accounts.permissions import ADMIN_ROLES, has_role
 
-from .forms import EnrollmentForm, GuardianForm, StudentForm, StudentGuardianForm
-from .models import Guardian, Student
+from .forms import EnrollmentForm, GuardianForm, NewGuardianForm, StudentForm, StudentGuardianForm
+from .models import Guardian, Student, StudentGuardian
 
 
 MANAGE_ROLES = {"super_admin", "admin", "headteacher", "academic_officer", "receptionist"}
@@ -51,7 +51,9 @@ def _school_queryset(request, queryset):
 
 
 def _can_manage(request):
-    return request.user.is_superuser or request.user.role in MANAGE_ROLES
+    return request.user.is_superuser or request.user.role == "super_admin" or (
+        request.user.school_id is not None and request.user.role in MANAGE_ROLES
+    )
 
 
 def _scope_form(request, form):
@@ -83,10 +85,14 @@ def student_list(request):
         )
     if status:
         students = students.filter(status=status)
+    missing_guardian = _can_manage(request) and request.GET.get("guardian") == "missing"
+    if missing_guardian:
+        students = students.filter(guardian_links__isnull=True)
     return render(
         request,
         "students/student_list.html",
-        {"students": students, "query": query, "status": status, "status_choices": Student.Status.choices, "can_manage": _can_manage(request)},
+        {"students": students, "query": query, "status": status, "status_choices": Student.Status.choices,
+         "can_manage": _can_manage(request), "missing_guardian": missing_guardian},
     )
 
 
@@ -104,25 +110,77 @@ def student_detail(request, pk):
     return render(request, "students/student_detail.html", {"student": student, "can_manage": _can_manage(request)})
 
 
+def _guardian_intake(request, school, student=None):
+    data = request.POST if request.method == "POST" else None
+    guardians = _school_queryset(request, Guardian.objects.select_related("school"))
+    if school:
+        guardians = guardians.filter(school=school)
+    link_form = StudentGuardianForm(data, student=student, guardians=guardians)
+    use_existing = bool(data and data.get("guardian"))
+    contact_form = NewGuardianForm(
+        None if use_existing else data, prefix="guardian", instance=Guardian(school=school),
+        use_required_attribute=False,
+    )
+    return {"link_form": link_form, "contact_form": contact_form}
+
+
+def _valid_intake(link_form, contact_form):
+    link_valid = link_form.is_valid()
+    contact_valid = not contact_form.is_bound or contact_form.is_valid()
+    return link_valid and contact_valid
+
+
+def _save_guardian(student, actor, link_form, contact_form):
+    link = link_form.save(commit=False)
+    if not link.guardian_id:
+        guardian = contact_form.save(commit=False)
+        guardian.created_by = actor
+        guardian.save()
+        log_action(actor, "create", guardian, "Created guardian during student registration.")
+        link.guardian = guardian
+    link.student = student
+    link.created_by = actor
+    link.is_primary = link.is_primary or not student.guardian_links.exists()
+    link.full_clean()
+    if link.is_primary:
+        student.guardian_links.filter(is_primary=True).update(is_primary=False)
+    link.save()
+    log_action(actor, "create", link, f"Linked guardian to student {student.admission_number}.")
+
+
+@transaction.atomic
 def _student_form(request, pk=None):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to manage student records.")
     student = get_object_or_404(_school_queryset(request, Student.objects.all()), pk=pk) if pk else None
     form = StudentForm(
-        request.POST or None, request.FILES or None, instance=student,
+        request.POST if request.method == "POST" else None, request.FILES or None, instance=student,
         link_account=has_role(request.user, *ADMIN_ROLES),
     )
     _scope_form(request, form)
-    if request.method == "POST" and form.is_valid():
+    if student:
+        form.fields["school"].disabled = True
+    valid = form.is_valid()
+    intake = {}
+    if student is None:
+        school = form.cleaned_data.get("school") if form.is_bound else None
+        intake = _guardian_intake(request, school)
+        if form.is_bound:
+            valid = _valid_intake(**intake) and valid
+    if valid:
         obj = form.save(commit=False)
         if not student:
             obj.created_by = request.user
         obj.save()
+        if not student:
+            _save_guardian(obj, request.user, **intake)
         action = "update" if student else "create"
         log_action(request.user, action, obj, f"{action.title()}d student {obj.full_name} ({obj.admission_number}).")
         messages.success(request, f"Student record for {obj.full_name} was saved.")
         return redirect("students:student_detail", pk=obj.pk)
-    return render(request, "students/student_form.html", {"form": form, "student": student, "mode": "edit" if student else "create"})
+    return render(request, "students/student_form.html", {
+        "form": form, "student": student, "mode": "edit" if student else "create", **intake,
+    })
 
 
 @login_required
@@ -137,7 +195,11 @@ def student_edit(request, pk):
 
 @login_required
 def guardian_list(request):
-    guardians = _school_queryset(request, Guardian.objects.select_related("school").prefetch_related("student_links"))
+    visible_students = _school_queryset(request, Student.objects.all())
+    links = StudentGuardian.objects.filter(student__in=visible_students).select_related("student")
+    guardians = _school_queryset(request, Guardian.objects.select_related("school")).prefetch_related(
+        Prefetch("student_links", queryset=links, to_attr="visible_links")
+    )
     query = request.GET.get("q", "").strip()
     if query:
         guardians = guardians.filter(
@@ -150,8 +212,10 @@ def _guardian_form(request, pk=None):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to manage guardian records.")
     guardian = get_object_or_404(_school_queryset(request, Guardian.objects.all()), pk=pk) if pk else None
-    form = GuardianForm(request.POST or None, instance=guardian)
+    form = GuardianForm(request.POST or None, instance=guardian, link_account=has_role(request.user, *ADMIN_ROLES))
     _scope_form(request, form)
+    if guardian:
+        form.fields["school"].disabled = True
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
         if not guardian:
@@ -179,20 +243,13 @@ def guardian_edit(request, pk):
 def guardian_link(request, pk):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to link guardians.")
-    student = get_object_or_404(_school_queryset(request, Student.objects.all()), pk=pk)
-    form = StudentGuardianForm(request.POST or None, student=student)
-    if request.method == "POST" and form.is_valid():
-        link = form.save(commit=False)
-        link.student = student
-        link.created_by = request.user
-        link.full_clean()
-        if link.is_primary:
-            student.guardian_links.update(is_primary=False)
-        link.save()
-        log_action(request.user, "create", link, f"Linked guardian {link.guardian} to student {student.full_name}.")
-        messages.success(request, f"{link.guardian} was linked to {student.full_name}.")
+    student = get_object_or_404(_school_queryset(request, Student.objects.select_for_update()), pk=pk)
+    intake = _guardian_intake(request, student.school, student)
+    if request.method == "POST" and _valid_intake(**intake):
+        _save_guardian(student, request.user, **intake)
+        messages.success(request, f"Guardian linked to {student.full_name}.")
         return redirect("students:student_detail", pk=student.pk)
-    return render(request, "students/guardian_link_form.html", {"form": form, "student": student})
+    return render(request, "students/guardian_link_form.html", {"student": student, **intake})
 
 
 @login_required

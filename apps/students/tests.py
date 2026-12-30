@@ -8,7 +8,7 @@ from apps.academics.models import AcademicYear, ClassRoom, EducationLevel
 from apps.accounts.models import User
 from apps.organisations.models import Campus, School
 
-from .models import Enrollment, Student
+from .models import Enrollment, Guardian, Student, StudentGuardian
 
 
 class StudentSecurityAndEnrollmentTests(TestCase):
@@ -100,3 +100,101 @@ class StudentSecurityAndEnrollmentTests(TestCase):
             enrolled_on=datetime.date(2026, 9, 1),
         )
         self.assertEqual(self.class_a.enrolled_count, 1)
+
+
+class GuardianIntakeTests(TestCase):
+    def setUp(self):
+        self.school = School.objects.create(name="Academy", code="AC")
+        self.campus = Campus.objects.create(school=self.school, name="Main", code="MAIN")
+        self.head = User.objects.create_user("head", role="headteacher", school=self.school)
+        self.client.force_login(self.head)
+        self.url = reverse("students:student_create")
+        self.learner = {
+            "school": self.school.pk, "campus": self.campus.pk, "first_name": "Ama", "last_name": "Brown",
+            "date_of_birth": "2018-05-10", "admission_number": "AC01", "admission_date": "2026-09-01",
+            "gender": "female", "status": "active",
+        }
+        self.contact = {
+            "guardian-first_name": "Abena", "guardian-last_name": "Brown", "guardian-phone": "0200000000",
+            "guardian-email": "abena@example.org", "relationship": "mother", "receives_academic_updates": "on",
+        }
+
+    def test_headteacher_registers_family_and_reuses_guardian_for_sibling(self):
+        page = self.client.get("/")
+        for name in ["students:student_create", "students:guardian_list", "admissions:application_create"]:
+            self.assertContains(page, reverse(name))
+        self.assertContains(self.client.get(self.url), "Primary guardian")
+        response = self.client.post(self.url, {**self.learner, **self.contact}, follow=True)
+        self.assertContains(response, "Abena Brown")
+        link = StudentGuardian.objects.get()
+        self.assertTrue(link.is_primary)
+        self.assertFalse(link.can_pick_up)
+        self.assertFalse(link.receives_financial_updates)
+        self.assertTrue(link.receives_academic_updates)
+        self.assertEqual(link.guardian.school, self.school)
+        self.assertEqual(link.guardian.email, "abena@example.org")
+        sibling = {**self.learner, "first_name": "Kojo", "gender": "male", "admission_number": "AC02"}
+        self.assertContains(self.client.post(self.url, {**sibling, **self.contact}), "already exists")
+        self.assertEqual(Student.objects.count(), 1)
+        response = self.client.post(self.url, {**sibling, "guardian": link.guardian_id, "relationship": "mother"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Guardian.objects.count(), 1)
+        self.assertEqual(link.guardian.student_links.filter(is_primary=True).count(), 2)
+        page = self.client.get(reverse("students:guardian_list"))
+        self.assertContains(page, "Ama Brown")
+        self.assertContains(page, "Kojo Brown")
+
+    def test_invalid_guardian_or_learner_never_leaves_partial_records(self):
+        other = School.objects.create(name="Other", code="X")
+        foreign = Guardian.objects.create(school=other, first_name="Foreign", last_name="Guardian", phone="123")
+        self.assertNotContains(self.client.get(self.url), "Foreign Guardian")
+        for change in [
+            {"guardian-phone": ""}, {"guardian-email": "invalid"}, {"relationship": ""},
+            {"guardian": foreign.pk}, {"gender": "other"}, {"admission_number": ""},
+        ]:
+            response = self.client.post(self.url, {**self.learner, **self.contact, **change})
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(Student.objects.exists())
+            self.assertFalse(Guardian.objects.filter(school=self.school).exists())
+
+    def test_repair_missing_link_and_block_repeated_link(self):
+        data = {**self.learner, "school": self.school, "campus": self.campus}
+        student = Student.objects.create(**data)
+        self.assertContains(self.client.get("/"), "1 student without a guardian")
+        missing = reverse("students:student_list") + "?guardian=missing"
+        url = reverse("students:guardian_link", args=[student.pk])
+        self.assertContains(self.client.get(missing), url)
+        self.assertEqual(self.client.post(url, self.contact).status_code, 302)
+        self.assertTrue(student.guardian_links.get().is_primary)
+        self.assertQuerySetEqual(self.client.get(missing).context["students"], [])
+        self.assertContains(self.client.get("/"), "0 students without a guardian")
+        page = self.client.post(url, {"guardian": Guardian.objects.get().pk, "relationship": "mother"})
+        self.assertIn("guardian", page.context["link_form"].errors)
+        self.assertEqual(student.guardian_links.count(), 1)
+
+    def test_parent_account_link_requires_admin_and_same_school(self):
+        self.client.post(self.url, {**self.learner, **self.contact})
+        guardian = Guardian.objects.get()
+        url = reverse("students:guardian_edit", args=[guardian.pk])
+        parent = User.objects.create_user("parent", role="parent", school=self.school)
+        form = {"first_name": guardian.first_name, "last_name": guardian.last_name, "phone": guardian.phone}
+        self.assertNotContains(self.client.get(url), "Parent portal account")
+        self.client.post(url, {**form, "user": parent.pk})
+        guardian.refresh_from_db()
+        self.assertIsNone(guardian.user_id)
+        self.client.force_login(User.objects.create_user("admin", role="admin", school=self.school))
+        wrong = User.objects.create_user("foreign", role="parent", school=School.objects.create(code="B", name="B"))
+        for account in [self.head, wrong]:
+            response = self.client.post(url, {**form, "user": account.pk})
+            self.assertIn("user", response.context["form"].errors)
+        self.assertEqual(self.client.post(url, {**form, "user": parent.pk}).status_code, 302)
+        self.client.force_login(parent)
+        self.assertContains(self.client.get(reverse("students:student_list")), "Ama Brown")
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_both_intake_forms_offer_only_male_and_female(self):
+        for url in [self.url, reverse("admissions:application_create")]:
+            form = self.client.get(url).context["form"]
+            self.assertEqual({k for k, _ in form.fields["gender"].choices if k}, {"male", "female"})
+            with self.assertRaises(ValidationError):
+                form.fields["gender"].clean("other")

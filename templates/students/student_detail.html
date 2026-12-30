@@ -43,7 +43,11 @@
         {% if student.guardian_links.all %}<div class="grid sm:grid-cols-2 gap-3">{% for link in student.guardian_links.all %}
           <div class="rounded-xl border border-slate-100 p-4">
             <div class="flex items-start justify-between"><div><p class="font-semibold text-sm">{{ link.guardian }}</p><p class="text-xs text-slate-400">{{ link.get_relationship_display }}</p></div>{% if link.is_primary %}<span class="ica-badge ica-badge-info">Primary</span>{% endif %}</div>
-            <p class="text-sm mt-3">{{ link.guardian.phone }}</p><p class="text-xs text-slate-400">{% if link.can_pick_up %}Authorised pickup{% else %}Not authorised for pickup{% endif %}</p>
+            <p class="text-sm mt-3">{{ link.guardian.phone }}</p><p class="text-xs text-slate-600">{% if link.can_pick_up %}Authorised pickup{% else %}Not authorised for pickup{% endif %}</p>
+            {% if can_manage %}
+            {% if link.guardian.email %}<p class="text-sm mt-1">{{ link.guardian.email }}</p>{% endif %}
+            <a href="{% url 'students:guardian_edit' link.guardian_id %}" class="inline-flex min-h-[44px] items-center text-sm font-semibold text-blue-800">Edit guardian</a>
+            {% endif %}
           </div>{% endfor %}</div>{% else %}<div class="ica-empty py-7"><p class="text-sm">No guardian has been linked.</p></div>{% endif %}
       </section>
     </div>
