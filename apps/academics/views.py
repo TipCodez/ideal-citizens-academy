@@ -189,6 +189,7 @@ def _timetable_for(request):
         entries = entries.filter(
             classroom__enrollments__status="active",
             classroom__enrollments__student__guardian_links__guardian__user=request.user,
+            classroom__enrollments__student__guardian_links__receives_academic_updates=True,
         ).distinct()
     return entries
 
@@ -271,6 +272,7 @@ def _homework_for(request):
             status=HomeworkAssignment.Status.PUBLISHED,
             classroom__enrollments__status="active",
             classroom__enrollments__student__guardian_links__guardian__user=request.user,
+            classroom__enrollments__student__guardian_links__receives_academic_updates=True,
         ).distinct()
     return assignments
 

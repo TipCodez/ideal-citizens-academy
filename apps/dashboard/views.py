@@ -198,17 +198,17 @@ def _role_dashboard(request, today, task_form=None):
             recent_title="Latest audit events",
         )
     elif user.role == "parent":
-        children = Student.objects.filter(guardian_links__guardian__user=user).distinct()
-        classroom_ids = Enrollment.objects.filter(student__in=children, status="active").values_list("classroom_id", flat=True)
-        homework = HomeworkAssignment.objects.filter(classroom_id__in=classroom_ids, status="published").select_related("classroom", "subject")
-        results = Assessment.objects.filter(
-            scores__student__guardian_links__guardian__user=user,
-            scores__student__guardian_links__receives_academic_updates=True,
-            status=Assessment.Status.PUBLISHED,
-        ).distinct()
+        children = Student.objects.filter(school_id=user.school_id, guardian_links__guardian__user=user).distinct()
+        academic_children = Student.objects.filter(
+            school_id=user.school_id, guardian_links__guardian__user=user,
+            guardian_links__receives_academic_updates=True,
+        )
+        classroom_ids = Enrollment.objects.filter(student__in=academic_children, status="active").values("classroom_id")
+        homework = HomeworkAssignment.objects.filter(
+            school_id=user.school_id, classroom_id__in=classroom_ids, status="published",
+        ).select_related("classroom", "subject")
         reports = ReportCard.objects.filter(
-            student__guardian_links__guardian__user=user,
-            student__guardian_links__receives_academic_updates=True,
+            student__in=academic_children,
             status=ReportCard.Status.PUBLISHED,
         ).distinct()
         base.update(

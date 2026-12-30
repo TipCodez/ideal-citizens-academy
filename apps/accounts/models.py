@@ -1,7 +1,10 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Role(models.TextChoices):
@@ -29,6 +32,10 @@ class User(AbstractUser):
     """Custom user model — must exist before the first migration (SRS §7.4)."""
 
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    username = models.CharField(
+        max_length=150, unique=True,
+        validators=[RegexValidator(r"\A[\w.@+/\-]+\Z", "Use letters, numbers or @ . + / - _ only.")],
+    )
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=30, blank=True)
     role = models.CharField(max_length=32, choices=Role.choices, default=Role.ADMIN)
@@ -44,6 +51,17 @@ class User(AbstractUser):
     preferred_language = models.CharField(max_length=10, default="en")
     is_suspended = models.BooleanField(default=False)
     must_change_password = models.BooleanField(default=False)
+    temporary_password_expires_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    @property
+    def temporary_password_expired(self):
+        return bool(self.temporary_password_expires_at and self.temporary_password_expires_at <= timezone.now())
+
+    def set_temporary_password(self, password):
+        self.set_password(password)
+        self.must_change_password = True
+        self.temporary_password_expires_at = timezone.now() + timedelta(hours=24)
+
     last_login_ip = models.GenericIPAddressField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

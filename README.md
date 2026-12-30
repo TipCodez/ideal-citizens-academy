@@ -67,11 +67,44 @@ Open http://127.0.0.1:8000/ and sign in:
 
 ## Student and department dashboards
 
-The default home page uses the signed-in account's role. To enable the student
-portal, create a Student account with the learner's school and campus. As an
-administrator, open Student Records, edit the existing learner, select the
-correct username under Student portal account and save. Clear the selection
-to unlink it. Accounts are never matched by name or email.
+The default home page uses the signed-in account's role. Active student
+registration, accepted application conversion, enrolment and guardian linking
+set up the student and family portals. Select the verified existing guardian
+when admitting a sibling. This preserves the guardian's existing password.
+
+1. Open **Portal access** from the student record as a headteacher or
+   administrator. Verify the recipient before issuing each password separately.
+   Unissued accounts cannot sign in. The password is displayed once, expires
+   after 24 hours and must be changed before entering the portal. No email or
+   SMS is sent. If lost, wait for expiry or have a school administrator verify
+   the identity and reset the password in Users & Roles.
+2. Students normally use their admission number, including slashes. If another
+   school uses the same identifier, use the displayed school-qualified username.
+   Guardians use their generated username or a unique email address.
+3. Existing student logins may link on sign-in when school, applicable campus,
+   role, first and last names and admission-number username match. Guardians
+   require the same school, name, phone and email. Names alone never grant
+   access. Conflicts require verification in **Portal access → Unlinked only**.
+   Administrators can edit the student or guardian to assign a verified login.
+   Explicitly clearing the selection prevents automated re-linking.
+
+### Existing schools
+
+Back up the target database and test on a staging copy. Run migrations before
+serving the new code. Preview one school at a time (replace ICA with its code):
+
+```sh
+python manage.py migrate --noinput
+python manage.py provision_portals --school ICA
+python manage.py provision_portals --school ICA --apply
+```
+
+Review the preview before using `--apply`. Each record is rechecked and saved
+independently; rerunning skips linked profiles. The command never issues
+passwords. Without shell access, administrators can filter **Portal access**
+by school and unlinked students or guardians, then process selected records.
+Check both lists and **Unmatched logins** (accounts without a profile), then
+verify a student and guardian sign-in before rollout.
 
 Active learners see their latest 10 published marks and 3 published term
 reports. An active enrolment in the active academic year and an active term

@@ -173,7 +173,9 @@ class DepartmentTests(TestCase):
         user.is_suspended = True
         user.save()
         self.assertEqual(self.client.get("/departments/items/").status_code, 403)
+        self.assertNotIn("_auth_user_id", self.client.session)
         user.is_suspended = False
         user.school = None
         user.save()
+        self.client.force_login(user)
         self.assertEqual(self.client.get("/departments/items/").status_code, 403)

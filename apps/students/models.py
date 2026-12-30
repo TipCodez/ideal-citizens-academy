@@ -19,6 +19,7 @@ class Student(TimeStampedModel):
         SUSPENDED = "suspended", "Suspended"
 
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    portal_link_blocked = models.BooleanField(default=False, editable=False)
     user = models.OneToOneField(
         "accounts.User", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="student_profile", limit_choices_to={"role": "student"},
@@ -70,6 +71,7 @@ class Student(TimeStampedModel):
 
 
 class Guardian(TimeStampedModel):
+    portal_link_blocked = models.BooleanField(default=False, editable=False)
     school = models.ForeignKey("organisations.School", on_delete=models.PROTECT, related_name="guardians")
     first_name = models.CharField(max_length=80)
     last_name = models.CharField(max_length=80)

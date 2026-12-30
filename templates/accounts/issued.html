@@ -1,0 +1,13 @@
+{% extends "accounts/secure.html" %}
+{% block title %}Temporary sign-in details{% endblock %}
+{% block content %}
+<h1>Temporary sign-in details</h1>
+<p>{{ account.school }} · {{ account.get_role_display }}<br><strong>{{ profile }}</strong></p>
+<p>Username</p>
+<code class="credential">{{ account.username }}</code>
+<p>Temporary password</p>
+<code class="credential">{{ temporary_password }}</code>
+<p>Expires {{ account.temporary_password_expires_at|date:"j M Y, H:i T" }}. The recipient must change it at first sign-in.</p>
+<p class="help">Share privately with the verified recipient now. This password cannot be displayed again.</p>
+<a class="ica-btn ica-btn-primary" href="{{ back }}">Done</a>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Portal access{% endblock %}
+{% block page_title %}Portal access{% endblock %}
+{% block page_subtitle %}{{ school }} · Student and guardian sign-in{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  {% if student %}
+    <a class="ica-btn ica-btn-ghost" href="{% url 'students:student_detail' student.pk %}">Back to {{ student.full_name }}</a>
+  {% else %}
+    <form method="get" class="ica-card p-4 flex flex-wrap items-end gap-3">
+      <label>School<select name="school" class="ica-input">{% for item in schools %}
+        <option value="{{ item.pk }}" {% if item == school %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}</select></label>
+      <label>Records<select name="kind" class="ica-input">
+        <option value="student">Students</option>
+        <option value="guardian" {% if kind == 'guardian' %}selected{% endif %}>Guardians</option>
+        {% if admin %}<option value="orphan" {% if kind == 'orphan' %}selected{% endif %}>Unmatched logins</option>{% endif %}
+      </select></label>
+      <label class="flex-1 min-w-[12rem] max-w-full">Search<input name="q" type="search" value="{{ q }}" class="ica-input" placeholder="Name or username"></label>
+      <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" name="pending" value="1" {% if pending %}checked{% endif %}>Unlinked only</label>
+      <button class="ica-btn ica-btn-primary">Filter</button>
+    </form>
+  {% endif %}
+  {% if admin %}
+    <form id="provision" method="post">{% csrf_token %}</form>
+  {% endif %}
+  {% if kind == 'orphan' %}
+    <p class="text-sm text-slate-600">These logins have no learner or guardian profile. Verify the identity and select the correct login on the matching school record. Suspend unused logins in Users &amp; Roles.</p>
+  {% else %}
+    {% if orphan_count and not student %}
+      <a class="ica-btn ica-btn-ghost" href="?school={{ school.pk }}&amp;kind=orphan">Review {{ orphan_count }} unmatched login{{ orphan_count|pluralize }}</a>
+    {% endif %}
+    <p class="text-sm text-slate-600">Verify each recipient before issuing a password. Temporary passwords expire after 24 hours and are shown only once.</p>
+  {% endif %}
+  {% for row in rows %}
+    <article class="ica-card p-5 flex flex-wrap gap-4 justify-between items-center">
+      {% if row.orphan %}
+        <div class="min-w-0 break-words">
+          <p class="text-xs text-slate-600">{{ row.orphan.get_role_display }} · #{{ row.orphan.pk }}</p>
+          <h2 class="font-semibold">{{ row.orphan }}</h2>
+          <p>Username: {{ row.orphan.username }}</p>
+        </div>
+        <a class="ica-btn ica-btn-ghost" href="{% if row.orphan.role == 'student' %}{% url 'students:student_list' %}{% else %}{% url 'students:guardian_list' %}{% endif %}">Find record</a>
+        <a class="ica-btn ica-btn-ghost" href="{% url 'accounts:user_edit' row.orphan.pk %}">Review login</a>
+      {% else %}
+      <div class="min-w-0 break-words">
+        <p class="text-xs text-slate-600">{{ row.kind|capfirst }} · #{{ row.profile.pk }}</p>
+        <h2 class="font-semibold">{{ row.profile }}</h2>
+        {% if row.account %}
+          <p>Username: <strong>{{ row.account.username }}</strong></p>
+        {% elif row.profile.user_id %}
+          <p>Check the account role and school before issuing access.</p>
+        {% else %}
+          <p class="text-sm">{{ row.result.reason }}</p>
+        {% endif %}
+      </div>
+      {% if row.can_issue %}
+        <form method="post" action="{% url 'accounts:issue_password' row.account.pk %}" class="space-y-2">
+          {% csrf_token %}
+          <label class="flex items-center gap-2 min-h-[44px] text-sm"><input type="checkbox" required name="confirm" value="yes">I verified the recipient</label>
+          <button class="ica-btn ica-btn-primary">Issue temporary password</button>
+        </form>
+      {% elif row.account %}
+        {% if row.account.is_suspended or not row.account.is_active %}Access disabled
+        {% elif row.account.must_change_password %}Awaiting password change
+        {% else %}Password set{% endif %}
+      {% elif admin %}
+        {% if row.result.action == 'create' or row.result.action == 'link' %}
+          <label class="flex items-center gap-2 min-h-[44px]"><input form="provision" type="checkbox" name="profile" value="{{ row.kind }}:{{ row.profile.pk }}">{{ row.result.action|capfirst }} account {% if row.result.account %}({{ row.result.account.username }}){% endif %}</label>
+        {% else %}
+          <a class="ica-btn ica-btn-ghost" href="{% if row.kind == 'student' %}{% url 'students:student_edit' row.profile.pk %}{% else %}{% url 'students:guardian_edit' row.profile.pk %}{% endif %}">Review record</a>
+        {% endif %}
+      {% else %}Administrator review needed{% endif %}
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="ica-card p-6">No records match this search.</p>
+  {% endfor %}
+  <div class="flex items-center gap-3 flex-wrap">
+    {% if admin and rows and kind != 'orphan' %}<button form="provision" class="ica-btn ica-btn-primary">Process selected records</button>{% endif %}
+    {% if page.has_previous %}<a class="ica-btn ica-btn-ghost" href="?{{ params }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_other_pages %}Page {{ page.number }} of {{ page.paginator.num_pages }}{% endif %}
+    {% if page.has_next %}<a class="ica-btn ica-btn-ghost" href="?{{ params }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

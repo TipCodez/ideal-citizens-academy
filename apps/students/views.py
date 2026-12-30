@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.audit.utils import log_action
 from apps.accounts.permissions import ADMIN_ROLES, has_role
+from apps.accounts.provisioning import provision_family
 
 from .forms import EnrollmentForm, GuardianForm, NewGuardianForm, StudentForm, StudentGuardianForm
 from .models import Guardian, Student, StudentGuardian
@@ -98,16 +99,22 @@ def student_list(request):
 
 @login_required
 def student_detail(request, pk):
+    links = StudentGuardian.objects.select_related("guardian")
+    if request.user.role == "parent":
+        links = links.filter(guardian__user=request.user)
     student = get_object_or_404(
         _school_queryset(
             request,
             Student.objects.select_related("school", "campus").prefetch_related(
-                "guardian_links__guardian", "enrollments__academic_year", "enrollments__classroom", "emergency_contacts"
+                Prefetch("guardian_links", queryset=links), "enrollments__academic_year", "enrollments__classroom", "emergency_contacts"
             ),
         ),
         pk=pk,
     )
-    return render(request, "students/student_detail.html", {"student": student, "can_manage": _can_manage(request)})
+    return render(request, "students/student_detail.html", {
+        "student": student, "can_manage": _can_manage(request),
+        "can_issue": has_role(request.user, *ADMIN_ROLES, "headteacher"),
+    })
 
 
 def _guardian_intake(request, school, student=None):
@@ -152,7 +159,9 @@ def _save_guardian(student, actor, link_form, contact_form):
 def _student_form(request, pk=None):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to manage student records.")
-    student = get_object_or_404(_school_queryset(request, Student.objects.all()), pk=pk) if pk else None
+    students = Student.objects.select_for_update() if request.method == "POST" else Student.objects.all()
+    student = get_object_or_404(_school_queryset(request, students), pk=pk) if pk else None
+    was_active = student and student.status == Student.Status.ACTIVE
     form = StudentForm(
         request.POST if request.method == "POST" else None, request.FILES or None, instance=student,
         link_account=has_role(request.user, *ADMIN_ROLES),
@@ -174,6 +183,8 @@ def _student_form(request, pk=None):
         obj.save()
         if not student:
             _save_guardian(obj, request.user, **intake)
+        if not was_active and obj.status == Student.Status.ACTIVE:
+            provision_family(obj, request.user)
         action = "update" if student else "create"
         log_action(request.user, action, obj, f"{action.title()}d student {obj.full_name} ({obj.admission_number}).")
         messages.success(request, f"Student record for {obj.full_name} was saved.")
@@ -208,10 +219,12 @@ def guardian_list(request):
     return render(request, "students/guardian_list.html", {"guardians": guardians, "query": query, "can_manage": _can_manage(request)})
 
 
+@transaction.atomic
 def _guardian_form(request, pk=None):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to manage guardian records.")
-    guardian = get_object_or_404(_school_queryset(request, Guardian.objects.all()), pk=pk) if pk else None
+    guardians = Guardian.objects.select_for_update() if request.method == "POST" else Guardian.objects.all()
+    guardian = get_object_or_404(_school_queryset(request, guardians), pk=pk) if pk else None
     form = GuardianForm(request.POST or None, instance=guardian, link_account=has_role(request.user, *ADMIN_ROLES))
     _scope_form(request, form)
     if guardian:
@@ -247,12 +260,14 @@ def guardian_link(request, pk):
     intake = _guardian_intake(request, student.school, student)
     if request.method == "POST" and _valid_intake(**intake):
         _save_guardian(student, request.user, **intake)
+        provision_family(student, request.user)
         messages.success(request, f"Guardian linked to {student.full_name}.")
         return redirect("students:student_detail", pk=student.pk)
     return render(request, "students/guardian_link_form.html", {"student": student, **intake})
 
 
 @login_required
+@transaction.atomic
 def enrollment_create(request, pk):
     if not _can_manage(request):
         return HttpResponseForbidden("You do not have permission to enrol students.")
@@ -264,6 +279,7 @@ def enrollment_create(request, pk):
         enrollment.created_by = request.user
         enrollment.full_clean()
         enrollment.save()
+        provision_family(student, request.user)
         log_action(request.user, "create", enrollment, f"Enrolled {student.full_name} in {enrollment.classroom}.")
         messages.success(request, f"{student.full_name} was enrolled in {enrollment.classroom}.")
         return redirect("students:student_detail", pk=student.pk)

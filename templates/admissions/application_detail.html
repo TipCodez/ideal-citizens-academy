@@ -9,7 +9,21 @@
     {% if can_manage and application.status == 'submitted' or can_manage and application.status == 'under_review' %}<a href="{% url 'admissions:document_create' application.pk %}" class="ica-btn ica-btn-ghost">Add document</a><a href="{% url 'admissions:interview_create' application.pk %}" class="ica-btn ica-btn-ghost">Record interview</a>{% endif %}
     {% if can_decide and not application.decision and application.status == 'submitted' or can_decide and not application.decision and application.status == 'under_review' %}<a href="{% url 'admissions:application_decide' application.pk %}" class="ica-btn ica-btn-primary">Make decision</a>{% endif %}
     {% if can_manage and application.status == 'approved' and not application.offer.accepted_at %}<a href="{% url 'admissions:offer_accept' application.pk %}" class="ica-btn ica-btn-primary">Confirm acceptance</a>{% endif %}
-    {% if can_manage and application.status == 'approved' and application.offer.accepted_at %}<form method="post" action="{% url 'admissions:application_convert' application.pk %}">{% csrf_token %}<button class="ica-btn ica-btn-accent">Create student record</button></form>{% endif %}
+    {% if can_manage and application.status == 'approved' and application.offer.accepted_at %}
+    <form method="post" action="{% url 'admissions:application_convert' application.pk %}" class="space-y-3 min-w-0 max-w-full">
+      {% csrf_token %}
+      {% if matching_guardians %}
+      <label class="ica-label" for="verified-guardian">Confirm this guardian before granting family access</label>
+      <select id="verified-guardian" name="verified_guardian" class="ica-input" required>
+        <option value="">Choose a verified record</option>
+        {% for guardian in matching_guardians %}
+        <option value="{{ guardian.pk }}">#{{ guardian.pk }} · {{ guardian }} · {{ guardian.phone }} · {{ guardian.email|default:"No email" }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button class="ica-btn ica-btn-accent">Create student record</button>
+    </form>
+    {% endif %}
     {% if application.converted_student %}<a href="{% url 'students:student_detail' application.converted_student.pk %}" class="ica-btn ica-btn-primary">View student</a>{% endif %}
   </div></div>
 

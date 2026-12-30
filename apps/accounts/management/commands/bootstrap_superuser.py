@@ -3,7 +3,7 @@
 import os
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
@@ -23,6 +23,8 @@ class Command(BaseCommand):
 
         User = get_user_model()
         user, created = User.objects.get_or_create(username=username, defaults={"email": email})
+        if not created and user.role in {"student", "parent"}:
+            raise CommandError("Bootstrap username belongs to a portal user. Choose a different username.")
         user.email = email
         user.is_active = True
         user.is_staff = True

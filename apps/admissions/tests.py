@@ -133,6 +133,9 @@ class AdmissionWorkflowTests(TestCase):
         student = self.application.converted_student
         self.assertEqual(self.application.status, AdmissionApplication.Status.CONVERTED)
         self.assertEqual(student.full_name, "Abena Boateng")
+        self.assertEqual(student.user.username, student.admission_number)
+        self.assertTrue(student.user.must_change_password)
+        self.assertEqual(Guardian.objects.get().user.role, "parent")
         self.assertEqual(Student.objects.count(), 1)
         self.assertEqual(Guardian.objects.count(), 1)
         self.assertEqual(StudentGuardian.objects.filter(student=student, is_primary=True).count(), 1)
@@ -142,6 +145,27 @@ class AdmissionWorkflowTests(TestCase):
         self.assertFalse(created)
         self.assertEqual(same_student.pk, student.pk)
         self.assertEqual(Student.objects.count(), 1)
+
+    def test_verified_guardian_is_reused_without_replacing_credentials(self):
+        parent = User.objects.create_user("known", role="parent", school=self.school, password="Private-password-482")
+        guardian = Guardian.objects.create(
+            school=self.school, first_name="Akosua", last_name="Boateng", phone=self.application.guardian_phone,
+            user=parent,
+        )
+        self.application.status = AdmissionApplication.Status.APPROVED
+        self.application.save()
+        AdmissionOffer.objects.create(
+            application=self.application, reference="Accepted", expires_on=timezone.localdate(),
+            accepted_at=timezone.now(), accepted_by_name="Akosua Boateng",
+        )
+        with self.assertRaisesMessage(ValidationError, "Confirm the matching guardian"):
+            convert_application(self.application, self.headteacher)
+        self.assertFalse(Student.objects.exists())
+        student, created = convert_application(self.application, self.headteacher, guardian.pk)
+        self.assertTrue(created)
+        self.assertEqual(student.guardian_links.get().guardian_id, guardian.pk)
+        self.assertEqual(User.objects.get(pk=parent.pk).password, parent.password)
+        self.assertEqual(Guardian.objects.count(), 1)
 
     def test_conversion_requires_accepted_offer(self):
         self.application.status = AdmissionApplication.Status.APPROVED

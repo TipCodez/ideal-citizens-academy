@@ -12,7 +12,7 @@ from apps.assessments.models import Assessment, AssessmentScore, ReportCard
 from apps.audit.models import AuditLog
 from apps.dashboard.models import DepartmentTask
 from apps.organisations.models import Campus, School
-from apps.students.models import Enrollment, Student
+from apps.students.models import Enrollment, Student, Guardian, StudentGuardian
 
 
 class RoleSeparatedDashboardTests(TestCase):
@@ -190,6 +190,35 @@ class RoleSeparatedDashboardTests(TestCase):
         learner.refresh_from_db()
         self.assertEqual(learner.user, account)
         self.assertNotContains(self.client.get(reverse("students:student_edit", args=[self.other_student.pk])), "@learner")
+
+    def test_parent_academic_permission_applies_to_dashboard_homework_and_timetable(self):
+        parent = User.objects.create_user("family", role="parent", school=self.school)
+        guardian = Guardian.objects.create(
+            school=self.school, first_name="Family", last_name="One", phone="111", user=parent,
+        )
+        another = Guardian.objects.create(school=self.school, first_name="Private", last_name="Two", phone="222")
+        StudentGuardian.objects.create(student=self.assigned_student, guardian=another, relationship="father")
+        link = StudentGuardian.objects.create(
+            student=self.assigned_student, guardian=guardian, relationship="mother", receives_academic_updates=False,
+        )
+        scope = dict(school=self.school, teacher=self.teacher, subject=self.subject, term=self.term,
+                     classroom=self.assigned_class)
+        HomeworkAssignment.objects.create(
+            **scope, title="Authorised lesson", assigned_on=timezone.localdate(),
+            due_at=timezone.now() + datetime.timedelta(days=1), status="published",
+        )
+        TimetableEntry.objects.create(**scope, campus=self.campus, weekday=1, start_time="09:00", end_time="10:00")
+        self.client.force_login(parent)
+        detail = self.client.get(reverse("students:student_detail", args=[self.assigned_student.pk]))
+        self.assertNotContains(detail, "Private Two")
+        for enabled in [False, True]:
+            link.receives_academic_updates = enabled
+            link.save()
+            self.assertEqual(len(self.client.get("/").context["parent_homework"]), int(enabled))
+            homework = self.client.get(reverse("academics:homework_list"))
+            self.assertEqual(homework.context["assignments"].count(), int(enabled))
+            timetable = self.client.get(reverse("academics:timetable_list"))
+            self.assertEqual(timetable.context["entry_count"], int(enabled))
 
     def test_student_sees_only_own_published_data_and_current_learning(self):
         user = User.objects.create_user("student", role="student", school=self.school)

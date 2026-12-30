@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.students.models import Enrollment, Guardian, Student, StudentGuardian
+from apps.accounts.provisioning import provision_family
 
 from .models import AdmissionApplication, AdmissionOffer
 
@@ -17,9 +18,16 @@ def _next_admission_number(application):
     return candidate
 
 
+def matching_guardians(application):
+    return Guardian.objects.filter(
+        school_id=application.school_id, phone=application.guardian_phone,
+        first_name__iexact=application.guardian_first_name, last_name__iexact=application.guardian_last_name,
+    )
+
+
 @transaction.atomic
-def convert_application(application, actor):
-    application = AdmissionApplication.objects.select_for_update().select_related(
+def convert_application(application, actor, verified_guardian_id=None):
+    application = AdmissionApplication.objects.select_for_update(of=("self",)).select_related(
         "school", "campus", "academic_year", "preferred_class"
     ).get(pk=application.pk)
     if application.converted_student_id:
@@ -52,12 +60,17 @@ def convert_application(application, actor):
     student.full_clean()
     student.save()
 
-    guardian = Guardian.objects.filter(
-        school=application.school,
-        phone=application.guardian_phone,
-        first_name__iexact=application.guardian_first_name,
-        last_name__iexact=application.guardian_last_name,
-    ).first()
+    matches = matching_guardians(application).select_for_update()
+    guardian = None
+    if verified_guardian_id:
+        guardian = matches.filter(pk=verified_guardian_id).first()
+        if not guardian:
+            raise ValidationError("The guardian record changed. Check the guardian details again.")
+    elif matches.exists():
+        if application.guardian_email and matches.count() == 1:
+            guardian = matches.filter(email__iexact=application.guardian_email).first()
+        if not guardian:
+            raise ValidationError("Confirm the matching guardian before creating the student record.")
     if not guardian:
         guardian = Guardian.objects.create(
             school=application.school,
@@ -88,6 +101,7 @@ def convert_application(application, actor):
     )
     enrollment.full_clean()
     enrollment.save()
+    provision_family(student, actor)
     application.converted_student = student
     application.status = AdmissionApplication.Status.CONVERTED
     application.save(update_fields=["converted_student", "status", "updated_at"])

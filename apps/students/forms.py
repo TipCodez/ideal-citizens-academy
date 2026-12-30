@@ -6,7 +6,15 @@ from .models import Enrollment, Guardian, Student, StudentGuardian
 TEXT = "ica-input"
 
 
-class StudentForm(forms.ModelForm):
+class PortalProfileForm(forms.ModelForm):
+    def save(self, commit=True):
+        if "user" in self.changed_data:
+            # An explicit unlink must survive future logins, enrolments and backfills.
+            self.instance.portal_link_blocked = not self.instance.user_id
+        return super().save(commit=commit)
+
+
+class StudentForm(PortalProfileForm):
     def __init__(self, *args, link_account=False, **kwargs):
         super().__init__(*args, **kwargs)
         if not link_account or not self.instance.pk:
@@ -18,7 +26,7 @@ class StudentForm(forms.ModelForm):
         field.queryset = field.queryset.filter(
             Q(student_profile__isnull=True) | Q(student_profile=self.instance),
             Q(campus_id=self.instance.campus_id) | Q(campus__isnull=True),
-            school_id=self.instance.school_id, role="student",
+            school_id=self.instance.school_id, role="student", is_staff=False, is_superuser=False,
         )
         field.label_from_instance = lambda account: f"{account} (@{account.username})"
 
@@ -48,7 +56,7 @@ class StudentForm(forms.ModelForm):
         }
 
 
-class GuardianForm(forms.ModelForm):
+class GuardianForm(PortalProfileForm):
     def __init__(self, *args, link_account=False, **kwargs):
         super().__init__(*args, **kwargs)
         if not link_account or not self.instance.pk:
@@ -59,7 +67,7 @@ class GuardianForm(forms.ModelForm):
         field.help_text = "Verify the username. This account can see the learners linked to this guardian."
         field.queryset = field.queryset.filter(
             Q(guardian_profile__isnull=True) | Q(guardian_profile=self.instance),
-            school_id=self.instance.school_id, role="parent",
+            school_id=self.instance.school_id, role="parent", is_staff=False, is_superuser=False,
         )
         field.label_from_instance = lambda account: f"{account} (@{account.username})"
 
@@ -73,7 +81,7 @@ class GuardianForm(forms.ModelForm):
 
 
 class NewGuardianForm(forms.ModelForm):
-    """The learner supplies the school. Portal access is assigned separately."""
+    """The learner supplies the school. Provision access after saving the family."""
 
     class Meta:
         model = Guardian

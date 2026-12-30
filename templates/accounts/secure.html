@@ -1,0 +1,29 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}Portal access{% endblock %} · ICA-SMS</title>
+  <link rel="stylesheet" href="{% static 'css/ica.css' %}">
+  <style>
+    body {margin:0}
+    .ica-auth-bg {overflow:visible;box-sizing:border-box}
+    .ica-auth-card {box-sizing:border-box;max-width:30rem;overflow-wrap:anywhere}
+    .ica-auth-card h1 {font-size:1.45rem}
+    .ica-auth-card input {box-sizing:border-box;font-size:1rem}
+    .ica-auth-card .ica-btn {box-sizing:border-box;width:100%;min-height:44px;margin-top:1rem}
+    .ica-auth-card .errorlist {color:#9f1239}
+    .help {color:#475569;font-size:.875rem}
+    .credential {background:#eff6ff;padding:.8rem;font-size:1.1rem;display:block;user-select:all}
+  </style>
+</head>
+<body>
+<main class="ica-auth-bg">
+  <section class="ica-auth-card">
+    {% block content %}{% endblock %}
+  </section>
+</main>
+</body>
+</html>

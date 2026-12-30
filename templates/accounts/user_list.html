@@ -65,10 +65,12 @@
         <td><span class="ica-badge ica-badge-info">{{ u.role_label }}</span></td>
         <td class="text-slate-500">{{ u.school|default:"—" }}{% if u.campus %} · {{ u.campus }}{% endif %}</td>
         <td>
-          {% if not u.has_usable_password %}<span class="ica-badge ica-badge-danger"><span class="ica-badge-dot"></span>Password not set</span>
-          {% elif u.is_suspended %}<span class="ica-badge ica-badge-danger"><span class="ica-badge-dot"></span>Suspended</span>
-          {% elif u.is_active %}<span class="ica-badge ica-badge-success"><span class="ica-badge-dot"></span>Active</span>
-          {% else %}<span class="ica-badge ica-badge-neutral"><span class="ica-badge-dot"></span>Inactive</span>{% endif %}
+          {% if u.is_suspended %}<span class="ica-badge ica-badge-danger">Suspended</span>
+          {% elif not u.is_active %}<span class="ica-badge ica-badge-neutral">Inactive</span>
+          {% elif u.temporary_password_expired %}<span class="ica-badge ica-badge-danger">Temporary password expired</span>
+          {% elif not u.has_usable_password %}<span class="ica-badge ica-badge-neutral">Password not set</span>
+          {% elif u.must_change_password %}<span class="ica-badge ica-badge-info">Password change required</span>
+          {% else %}<span class="ica-badge ica-badge-success">Active</span>{% endif %}
         </td>
         <td class="text-right whitespace-nowrap">
           <a href="{% url 'accounts:user_edit' u.pk %}" class="ica-btn ica-btn-ghost ica-btn-sm">Edit</a>

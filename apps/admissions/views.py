@@ -16,7 +16,7 @@ from .forms import (
     OfferAcceptanceForm,
 )
 from .models import AdmissionApplication, AdmissionDecision, AdmissionOffer, ApplicantDocument
-from .services import convert_application
+from .services import convert_application, matching_guardians
 
 
 MANAGE_ROLES = {"super_admin", "admin", "headteacher", "academic_officer", "receptionist"}
@@ -84,6 +84,7 @@ def application_detail(request, pk):
         "admissions/application_detail.html",
         {
             "application": application,
+            "matching_guardians": matching_guardians(application),
             "can_manage": _can_manage(request),
             "can_decide": _can_decide(request),
         },
@@ -246,7 +247,10 @@ def application_convert(request, pk):
         return HttpResponseForbidden("This action is not permitted.")
     application = get_object_or_404(_applications_for(request), pk=pk)
     try:
-        student, created = convert_application(application, request.user)
+        guardian_id = request.POST.get("verified_guardian", "")
+        if guardian_id and (not guardian_id.isdecimal() or len(guardian_id) > 18):
+            raise ValidationError("Select a valid guardian.")
+        student, created = convert_application(application, request.user, guardian_id)
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
         return redirect("admissions:application_detail", pk=application.pk)

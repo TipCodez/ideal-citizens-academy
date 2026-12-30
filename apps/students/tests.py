@@ -133,6 +133,10 @@ class GuardianIntakeTests(TestCase):
         self.assertTrue(link.receives_academic_updates)
         self.assertEqual(link.guardian.school, self.school)
         self.assertEqual(link.guardian.email, "abena@example.org")
+        self.assertEqual(link.student.user.username, "AC01")
+        self.assertEqual(link.guardian.user.role, "parent")
+        self.assertFalse(link.guardian.user.has_usable_password())
+        self.assertContains(response, "Portal access")
         sibling = {**self.learner, "first_name": "Kojo", "gender": "male", "admission_number": "AC02"}
         self.assertContains(self.client.post(self.url, {**sibling, **self.contact}), "already exists")
         self.assertEqual(Student.objects.count(), 1)
@@ -140,6 +144,8 @@ class GuardianIntakeTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Guardian.objects.count(), 1)
         self.assertEqual(link.guardian.student_links.filter(is_primary=True).count(), 2)
+        self.assertEqual(User.objects.filter(role="parent").count(), 1)
+        self.assertEqual(Student.objects.get(admission_number="AC02").user.username, "AC02")
         page = self.client.get(reverse("students:guardian_list"))
         self.assertContains(page, "Ama Brown")
         self.assertContains(page, "Kojo Brown")
@@ -175,13 +181,15 @@ class GuardianIntakeTests(TestCase):
     def test_parent_account_link_requires_admin_and_same_school(self):
         self.client.post(self.url, {**self.learner, **self.contact})
         guardian = Guardian.objects.get()
+        initial_user_id = guardian.user_id
+        self.assertIsNotNone(initial_user_id)
         url = reverse("students:guardian_edit", args=[guardian.pk])
         parent = User.objects.create_user("parent", role="parent", school=self.school)
         form = {"first_name": guardian.first_name, "last_name": guardian.last_name, "phone": guardian.phone}
         self.assertNotContains(self.client.get(url), "Parent portal account")
         self.client.post(url, {**form, "user": parent.pk})
         guardian.refresh_from_db()
-        self.assertIsNone(guardian.user_id)
+        self.assertEqual(guardian.user_id, initial_user_id)
         self.client.force_login(User.objects.create_user("admin", role="admin", school=self.school))
         wrong = User.objects.create_user("foreign", role="parent", school=School.objects.create(code="B", name="B"))
         for account in [self.head, wrong]:
