@@ -14,7 +14,9 @@ class BrandedAuthenticationForm(AuthenticationForm):
         })
     )
     password = forms.CharField(
-        strip=False, widget=forms.PasswordInput(attrs={"class": "ica-input", "placeholder": "Password"})
+        strip=False, widget=forms.PasswordInput(attrs={
+            "class": "ica-input", "placeholder": "Password", "autocomplete": "current-password",
+        })
     )
 
     def clean(self):
@@ -35,7 +37,7 @@ class BrandedAuthenticationForm(AuthenticationForm):
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if user.temporary_password_expired:
-            raise ValidationError("Your temporary password expired. Request a replacement from the school office.")
+            raise ValidationError("Your temporary password expired. Use Forgot password or contact the school office.")
         if user.is_suspended:
             raise ValidationError(
                 _("This account is suspended. Contact a school administrator."),

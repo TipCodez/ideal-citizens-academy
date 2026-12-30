@@ -330,6 +330,19 @@ a { color: inherit; text-decoration: none; }
 }
 .ica-input.ica-color { padding: 4px; height: 42px; cursor: pointer; }
 
+.ica-password { display: block; position: relative; min-width: 0; }
+.ica-password .ica-input { min-height: 48px; padding-inline-end: 52px; font-size: 1rem; }
+.ica-password input::-ms-reveal { display: none; }
+.ica-password-toggle:not([hidden]) {
+  display: grid; place-items: center; position: absolute; inset-inline-end: 2px;
+  top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+  padding: 0; border: 0; border-radius: 8px; background: transparent;
+  color: var(--navy); cursor: pointer; touch-action: manipulation;
+}
+.ica-password-toggle:hover, .ica-password-toggle:focus-visible { background: var(--light-blue); }
+.ica-password-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.ica-password input[type="password"] + button .ica-eye-slash { display: none; }
+
 select.ica-input { appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%23172436' stroke-width='1.6' fill='none' fill-rule='evenodd'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
 
 .ica-label {

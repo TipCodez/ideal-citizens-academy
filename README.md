@@ -75,9 +75,10 @@ when admitting a sibling. This preserves the guardian's existing password.
 1. Open **Portal access** from the student record as a headteacher or
    administrator. Verify the recipient before issuing each password separately.
    Unissued accounts cannot sign in. The password is displayed once, expires
-   after 24 hours and must be changed before entering the portal. No email or
-   SMS is sent. If lost, wait for expiry or have a school administrator verify
-   the identity and reset the password in Users & Roles.
+   after 24 hours and must be changed before entering the portal. No temporary
+   password is emailed. If lost, use **Forgot password?** when the account has
+   a unique email, or have a school administrator verify the identity and
+   reset the password in Users & Roles.
 2. Students normally use their admission number, including slashes. If another
    school uses the same identifier, use the displayed school-qualified username.
    Guardians use their generated username or a unique email address.
@@ -87,6 +88,31 @@ when admitting a sibling. This preserves the guardian's existing password.
    access. Conflicts require verification in **Portal access → Unlinked only**.
    Administrators can edit the student or guardian to assign a verified login.
    Explicitly clearing the selection prevents automated re-linking.
+
+### Email recovery on Render
+
+1. Verify your sending domain with [Resend](https://resend.com/domains).
+   Disable click tracking for authentication messages so the reset link is not rewritten.
+2. In Render → Environment, set `RESEND_API_KEY` to a sending-only key and
+   `DEFAULT_FROM_EMAIL` to a sender on that domain (for example,
+   `accounts@school.example.org`). Never commit a real key. The default URL
+   uses Render's hostname. For a custom domain, set `PUBLIC_BASE_URL` to
+   its HTTPS origin and include its host in `ALLOWED_HOSTS`.
+3. Redeploy with migrations applied. Test **Forgot password?** from a school
+   test account. Verify delivery, reset by link, sign in, then request another
+   email after a minute and test the code. Check provider logs for delivery
+   failures. The in-process mail queue is bounded and not durable across restarts.
+4. Set a separate email per account under **Users & Roles**. Direct active
+   student registration can collect it for new logins. For students admitted
+   by application conversion, add it to the login after admission. A guardian's
+   email is not automatically a student's recovery address.
+
+Only active, unsuspended accounts with an issued password and a unique email
+are eligible. Requests have a one-minute cooldown and a five-email hourly
+limit per account. The newest email is valid for 15 minutes. Five wrong guesses
+disable that code, but the link still works. Completing either method revokes
+both and requires a fresh sign-in. Without email configuration the form directs
+users to the school office.
 
 ### Existing schools
 
@@ -209,8 +235,8 @@ commit `.env.render`; it is excluded by `.gitignore`.
 Render runs `build.sh` on each deployment to install dependencies, collect
 static assets, apply database migrations through `DATABASE_URL`, and create or repair the bootstrap
 superuser when all three `DJANGO_SUPERUSER_*` variables are present. After the
-first successful sign-in, remove `DJANGO_SUPERUSER_PASSWORD` from Render so a
-later deployment cannot reset the administrator password. Do not run
+first successful sign-in, remove `DJANGO_SUPERUSER_PASSWORD` from Render.
+Bootstrap preserves existing superusers with a usable password. Do not run
 `seed_demo` on the public deployment because its local demonstration
 credentials are documented.
 

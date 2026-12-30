@@ -150,6 +150,14 @@ class GuardianIntakeTests(TestCase):
         self.assertContains(page, "Ama Brown")
         self.assertContains(page, "Kojo Brown")
 
+    def test_registration_keeps_student_recovery_separate_from_guardian(self):
+        response = self.client.post(self.url, {
+            **self.learner, **self.contact, "recovery_email": "student@example.org",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Student.objects.get().user.email, "student@example.org")
+        self.assertEqual(Guardian.objects.get().user.email, self.contact["guardian-email"])
+
     def test_invalid_guardian_or_learner_never_leaves_partial_records(self):
         other = School.objects.create(name="Other", code="X")
         foreign = Guardian.objects.create(school=other, first_name="Foreign", last_name="Guardian", phone="123")

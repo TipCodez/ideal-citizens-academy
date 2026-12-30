@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}Portal access{% endblock %} · ICA-SMS</title>
   <link rel="stylesheet" href="{% static 'css/ica.css' %}">
+  <script defer src="{% static 'js/password-toggle.js' %}"></script>
   <style>
     body {margin:0}
     .ica-auth-bg {overflow:visible;box-sizing:border-box}
@@ -17,6 +18,17 @@
     .ica-auth-card .errorlist {color:#9f1239}
     .help {color:#475569;font-size:.875rem}
     .credential {background:#eff6ff;padding:.8rem;font-size:1.1rem;display:block;user-select:all}
+    .recovery-logo {display:block;margin:0 auto;border-radius:50%}
+    .recovery h1 {color:var(--navy);text-align:center;margin-bottom:.5rem}
+    .recovery p {line-height:1.5}
+    .recovery .help {margin:.6rem 0}
+    .recovery .field {margin-top:1rem}
+    .recovery input {min-height:48px}
+    .recovery input[name=code] {text-align:center;letter-spacing:.35rem;font-size:1.3rem}
+    .recovery .links {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem 1rem;margin-top:.6rem}
+    .recovery .links :is(a,button) {display:inline-flex;align-items:center;min-height:44px;font:inherit;font-size:.9rem;font-weight:600;color:var(--blue);cursor:pointer;background:none;border:0;padding:0;text-decoration:underline}
+    .recovery button:disabled {opacity:.7;cursor:wait}
+    .recovery .errorlist {padding-left:1.25rem}
   </style>
 </head>
 <body>

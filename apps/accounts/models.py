@@ -81,3 +81,15 @@ class User(AbstractUser):
         first = (self.first_name or self.username or "?")[:1]
         last = (self.last_name or "")[:1]
         return (first + last).upper()
+
+
+class PasswordRecovery(models.Model):
+    """One live request and one delivery budget per account, shared by all workers."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    request_id = models.UUIDField(default=uuid.uuid4, unique=True)
+    code_digest = models.CharField(max_length=64, blank=True)
+    requested_at = models.DateTimeField(null=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    window_start = models.DateTimeField(null=True)
+    sent = models.PositiveSmallIntegerField(default=0)

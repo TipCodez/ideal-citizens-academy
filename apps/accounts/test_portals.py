@@ -56,6 +56,7 @@ class PortalTests(TestCase):
         self.client.logout()
         login = self.client.post(self.login, {"username": user.username.lower(), "password": temporary})
         self.assertRedirects(login, self.change)
+        self.assertContains(self.client.get(self.change), 'class="ica-password-toggle"', count=3)
         self.assertRedirects(self.client.get("/"), self.change)
         self.assertRedirects(self.client.post(reverse("accounts:profile")), self.change)
         change = {"old_password": temporary, "new_password1": temporary, "new_password2": temporary}
@@ -144,6 +145,9 @@ class PortalTests(TestCase):
         self.assertContains(self.client.get(self.url), "Review record")
 
     def test_only_admin_can_process_selected_records_and_unlink_persists(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("accounts:user_create")), 'class="ica-password-toggle"', count=2)
+        self.client.force_login(self.head)
         data = {"profile": f"student:{self.learner.pk}"}
         self.assertEqual(self.client.post(self.url, data).status_code, 403)
         self.client.force_login(self.admin)

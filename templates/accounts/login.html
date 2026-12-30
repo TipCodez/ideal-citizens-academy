@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/ica.css' %}">
+  <script defer src="{% static 'js/password-toggle.js' %}"></script>
   <style>
     body { margin: 0; }
     .login-panel { width: 100%; max-width: 408px; min-width: 0; }
@@ -16,7 +17,10 @@
     .login-panel p:last-child { font-size:.8rem; margin:1.5rem 0 0; }
     .login-panel form { display:grid; gap:1rem; }
     .login-panel .ica-input { font-size:1rem; }
-    .login-panel .ica-crest-ring { color:white; font-size:1.25rem; font-weight:800; }
+    .login-panel .ica-crest-ring { overflow:hidden; animation:none; }
+    .login-panel .password-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+    .password-row .ica-label { margin:0; }
+    .password-row a { min-height:44px; display:inline-flex; align-items:center; color:var(--blue); font-weight:600; font-size:.9rem; }
     .login-panel .notice { margin-bottom:1rem; padding:.75rem; border-radius:.5rem; font-size:.875rem; }
     .login-panel .errorlist { color:var(--danger); }
   </style>
@@ -30,7 +34,7 @@
     <div class="login-panel">
       <div class="ica-auth-card">
         <div class="ica-crest-ring">
-          <span class="font-display font-extrabold text-white text-xl">IC</span>
+          <img src="{% static 'img/logo.jpg' %}" alt="" width="76" height="76">
         </div>
         <h1 class="font-display text-center text-2xl font-bold" style="color:#092A48">Ideal Citizens Academy</h1>
         <p class="text-center text-sm text-slate-500 mt-1 mb-8">School Management System &middot; sign in to continue</p>
@@ -56,8 +60,11 @@
             {{ form.username.errors }}
           </div>
           <div>
-            <label class="ica-label" for="{{ form.password.id_for_label }}">Password</label>
-            {{ form.password }}
+            <div class="password-row">
+              <label class="ica-label" for="{{ form.password.id_for_label }}">Password</label>
+              <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+            </div>
+            {% include "partials/password_input.html" with field=form.password %}
             {{ form.password.errors }}
           </div>
           <input type="hidden" name="next" value="{{ next }}">

@@ -1,0 +1,88 @@
+{% extends "accounts/secure.html" %}
+{% load static %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<div class="recovery">
+  <img class="recovery-logo" src="{% static 'img/logo.jpg' %}" width="64" height="64" alt="Ideal Citizens Academy">
+  {% if step == "request" %}
+    <h1>Forgot your password?</h1>
+    <p>Enter the email on your account. We’ll send a reset link and a 6-digit code. Use whichever is easier.</p>
+  {% elif step == "code" %}
+    <h1>Check your email</h1>
+    <p role="status">If <strong>{{ email }}</strong> matches an eligible account, open the link in the email or enter the code below.</p>
+    <p class="help">Use the latest email within 15 minutes.</p>
+  {% elif step == "confirm" %}
+    <h1>Choose a new password</h1>
+    <p>Use at least 8 characters. Avoid your name, common passwords and numbers alone.</p>
+  {% elif step == "complete" %}
+    <h1>Password changed</h1>
+    <p>You can now sign in with your new password.</p>
+    <a class="ica-btn ica-btn-primary" href="{% url 'accounts:login' %}">Sign in</a>
+  {% elif step == "expired" %}
+    <h1>This reset has expired</h1>
+    <p>Try the most recent email or request another one.</p>
+    <a class="ica-btn ica-btn-primary" href="{% url 'accounts:password_reset' %}">Request a new email</a>
+  {% elif step == "link" %}
+    <h1>Opening your reset link</h1>
+    <form id="verify-link" method="post">{% csrf_token %}<input type="hidden" name="token"></form>
+    <p>If this page doesn’t continue, use the code from your email on the device where you requested it.</p>
+    <script>
+      const proof = location.hash.slice(1);
+      if (proof) {
+        history.replaceState(null, "", location.pathname);
+        const form = document.getElementById("verify-link");
+        form.elements.token.value = proof;
+        form.submit();
+      }
+    </script>
+  {% endif %}
+  {% if form %}
+    <form method="post" data-recovery>
+      {% csrf_token %}
+      <div role="alert">{{ form.non_field_errors }}</div>
+      {% for field in form %}
+        <div class="field">
+          <label class="ica-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if step == "confirm" %}
+            {% include "partials/password_input.html" %}
+          {% else %}
+            {{ field }}
+          {% endif %}
+          <div role="alert">{{ field.errors }}</div>
+        </div>
+      {% endfor %}
+      <button type="submit" class="ica-btn ica-btn-primary">{% if step == "request" %}Send reset email{% elif step == "code" %}Verify code{% else %}Save new password{% endif %}</button>
+    </form>
+  {% endif %}
+  {% if step == "code" %}
+    <p class="help">No email? Check spam, then wait a minute before resending. If your email is shared or missing, contact the school office.</p>
+    <div class="links">
+      <form method="post" action="{% url 'accounts:password_reset' %}" data-recovery>
+        {% csrf_token %}
+        <input type="hidden" name="email" value="{{ email }}">
+        <button type="submit">Resend email</button>
+      </form>
+      <a href="{% url 'accounts:password_reset' %}">Change email</a>
+    </div>
+  {% elif step == "request" %}
+    <p class="help">No email on your account? The school office can help you sign in.</p>
+  {% endif %}
+  {% if step != "complete" %}
+    <div class="links"><a href="{% url 'accounts:login' %}">Back to sign in</a></div>
+  {% endif %}
+</div>
+<script>
+  document.querySelectorAll("[data-recovery]").forEach(form => {
+    const submit = form.querySelector('button[type="submit"]');
+    const label = submit.textContent;
+    form.addEventListener("submit", () => {
+      submit.disabled = true;
+      submit.textContent = "Please wait…";
+    });
+    window.addEventListener("pageshow", () => {
+      submit.disabled = false;
+      submit.textContent = label;
+    });
+  });
+</script>
+{% endblock %}

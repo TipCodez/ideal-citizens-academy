@@ -137,6 +137,15 @@ if not DEBUG:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Never derive emailed URLs from a request Host header.
+PUBLIC_BASE_URL = os.environ.get(
+    "PUBLIC_BASE_URL", f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else
+    ("http://127.0.0.1:8000" if DEBUG else ""),
+).rstrip("/")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
+PASSWORD_RESET_TIMEOUT = 15 * 60
+
 # ICA-SMS brand tokens
 BRAND = {
     "name": "Ideal Citizens Academy",

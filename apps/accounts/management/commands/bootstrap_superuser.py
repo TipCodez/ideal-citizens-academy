@@ -25,6 +25,9 @@ class Command(BaseCommand):
         user, created = User.objects.get_or_create(username=username, defaults={"email": email})
         if not created and user.role in {"student", "parent"}:
             raise CommandError("Bootstrap username belongs to a portal user. Choose a different username.")
+        if not created and user.is_superuser and user.has_usable_password():
+            self.stdout.write("Existing superuser preserved. Skipping bootstrap.")
+            return
         user.email = email
         user.is_active = True
         user.is_staff = True

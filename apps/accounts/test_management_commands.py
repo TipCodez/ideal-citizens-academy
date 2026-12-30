@@ -33,6 +33,16 @@ class BootstrapSuperuserTests(TestCase):
         self.assertEqual(user.role, "super_admin")
         self.assertTrue(user.check_password(self.env["DJANGO_SUPERUSER_PASSWORD"]))
 
+    def test_redeployment_preserves_a_superuser_password_reset(self):
+        user = get_user_model().objects.create_superuser(
+            self.env["DJANGO_SUPERUSER_USERNAME"], password="Changed-after-deploy-274!",
+        )
+        previous = user.password
+        with patch.dict("os.environ", self.env, clear=True):
+            call_command("bootstrap_superuser")
+        user.refresh_from_db()
+        self.assertEqual(user.password, previous)
+
     def test_repairs_existing_user_and_password(self):
         User = get_user_model()
         user = User.objects.create_user(

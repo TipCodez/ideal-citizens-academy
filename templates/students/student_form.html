@@ -26,6 +26,7 @@
       {% include "partials/field.html" with field=form.last_name %}
       {% include "partials/field.html" with field=form.date_of_birth %}
       {% include "partials/field.html" with field=form.gender %}
+      {% if form.recovery_email %}{% include "partials/field.html" with field=form.recovery_email %}{% endif %}
       {% include "partials/field.html" with field=form.photo %}
     </div>
   </div>
