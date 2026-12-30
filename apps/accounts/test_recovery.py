@@ -43,6 +43,38 @@ class RecoveryTests(TestCase):
         self.assertNotEqual(code, PasswordRecovery.objects.get().code_digest)
         return link, code
 
+    @override_settings(ALLOWED_HOSTS=["academy.example.org"], CSRF_COOKIE_SECURE=True)
+    def test_https_recovery_requires_valid_csrf_and_same_site_submission(self):
+        client = Client(enforce_csrf_checks=True, HTTP_HOST="academy.example.org")
+        page = client.get(self.request, secure=True)
+        self.assertContains(page, '<meta name="referrer" content="same-origin">')
+        origin = "https://academy.example.org"
+        data = {"email": self.user.email}
+        self.assertEqual(client.post(self.request, data, secure=True, HTTP_ORIGIN=origin).status_code, 403)
+        data["csrfmiddlewaretoken"] = page.context["csrf_token"]
+        for foreign in ["https://other.example.org", "null"]:
+            response = client.post(self.request, data, secure=True, HTTP_ORIGIN=foreign)
+            self.assertEqual(response.status_code, 403)
+        self.assertFalse(PasswordRecovery.objects.exists())
+
+        # On HTTPS Django checks the Referer when the browser omits Origin.
+        with self.captureOnCommitCallbacks(execute=True):
+            response = client.post(self.request, data, secure=True, HTTP_REFERER=origin + self.request)
+        self.assertRedirects(response, self.verify, fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 1)
+        code = re.search(r"code on the reset page: (\d{6})", mail.outbox[0].body)[1]
+        for path, fields, destination in [
+            (self.verify, {"code": code}, self.confirm),
+            (self.confirm, self.data, self.complete),
+        ]:
+            page = client.get(path, secure=True)
+            self.assertContains(page, '<meta name="referrer" content="same-origin">')
+            response = client.post(
+                path, {**fields, "csrfmiddlewaretoken": page.context["csrf_token"]},
+                secure=True, HTTP_ORIGIN=origin,
+            )
+            self.assertRedirects(response, destination, fetch_redirect_response=False)
+
     def test_link_on_second_device_and_single_use(self):
         login = self.client.get(reverse("accounts:login"))
         self.assertContains(login, "Forgot password?")
