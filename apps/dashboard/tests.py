@@ -94,6 +94,57 @@ class RoleSeparatedDashboardTests(TestCase):
         self.client.force_login(self.user)
         self.personal = reverse("dashboard:personal")
 
+    def test_pending_login_can_recover_without_exposing_a_record_or_signing_out(self):
+        login = User.objects.create_user("ICA-001", first_name="Assigned", last_name="Learner",
+                                         school=self.school, role="student")
+        self.client.force_login(login)
+        pages = ["personal", "results", "statement", "timetable", "homework", "attendance", "progress",
+                 "exams", "calendar", "academics", "alerts", "more", "card", "requests"]
+        for name in pages:
+            with self.subTest(name=name):
+                response = self.client.get(reverse("dashboard:" + name))
+                self.assertContains(response, "Check access")
+                self.assertNotContains(response, self.assigned_student.index_number)
+                self.assertNotContains(response, self.other_student.full_name)
+                self.assertNotContains(response, 'href="/my/fees/"')
+        self.assertContains(self.client.get("/my/security/"), "Change password")
+        self.assertContains(self.client.get("/my/profile/"), "My Profile")
+        for url in ("/my/photo/", "/my/card.pdf", "/my/statement.pdf"):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        check = reverse("dashboard:check_access")
+        self.assertEqual(self.client.get(check).status_code, 405)
+        self.assigned_student.refresh_from_db()
+        self.assertIsNone(self.assigned_student.user_id)
+        self.assertRedirects(self.client.post(check), "/my/profile/")
+        self.assigned_student.refresh_from_db()
+        self.assertEqual(self.assigned_student.user_id, login.pk)
+        for name in pages:
+            with self.subTest(connected=name):
+                response = self.client.get(reverse("dashboard:" + name))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context["learner"], self.assigned_student)
+                self.assertNotContains(response, self.other_student.full_name)
+
+    def test_access_recheck_rejects_unsafe_matches_and_stale_form_writes(self):
+        user = User.objects.create_user("ICA-001", first_name="Assigned", last_name="Learner",
+                                        school=self.school, role="student")
+        self.client.force_login(user)
+        check = reverse("dashboard:check_access")
+        for state in ({"portal_link_blocked": True}, {"portal_link_blocked": False, "status": "withdrawn"},
+                      {"status": "active", "first_name": "Different"}, {"user": self.teacher}):
+            Student.objects.filter(pk=self.assigned_student.pk).update(**state)
+            response = self.client.post(check, {"student_id": self.other_student.pk}, follow=True)
+            self.assertContains(response, "Check access")
+            self.assertFalse(Student.objects.filter(user=user).exists())
+        Student.objects.filter(pk=self.assigned_student.pk).update(user=user, portal_link_blocked=True)
+        response = self.client.post("/my/profile/", {"action": "contact", "address": "Wrong"})
+        self.assertContains(response, "Check access")
+        self.assigned_student.refresh_from_db()
+        self.assertNotEqual(self.assigned_student.address, "Wrong")
+        self.assertContains(self.client.get(reverse("accounts:profile"), follow=True), "Check access")
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.post(check).status_code, 404)
+
     def test_index_serial_is_per_year_and_immutable(self):
         self.assertEqual(self.assigned_student.index_number, "ICA000126")
         self.assertEqual(self.other_student.index_number, "ICA000226")

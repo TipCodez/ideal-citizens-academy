@@ -27,6 +27,9 @@
       {% include "partials/field.html" with field=form.school %}
       {% include "partials/field.html" with field=form.campus %}
     </div>
+    {% if form.admission_number %}
+      {% include "partials/field.html" with field=form.admission_number %}
+    {% endif %}
     <div class="grid sm:grid-cols-2 gap-5">
       {% include "partials/field.html" with field=form.password %}
       {% include "partials/field.html" with field=form.confirm_password %}

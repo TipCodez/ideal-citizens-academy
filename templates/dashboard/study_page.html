@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block page_subtitle %}{{ learner.full_name }} · {{ learner.index_number }}{% endblock %}
+{% block page_subtitle %}{% if learner %}{{ learner.full_name }} · {{ learner.index_number }}{% else %}{{ request.user.username }}{% endif %}{% endblock %}
 {% block content %}
 <div class="ica-study mx-auto max-w-5xl space-y-5">
   {% if section and section != "academics" and section != "more" %}

@@ -19,7 +19,7 @@ from apps.notifications.recipients import address
 from apps.students.models import EmailChange
 
 from .models import StudentPreferences
-from .student import linked_students
+from .student import portal_learner
 
 
 class PreferencesForm(forms.ModelForm):
@@ -72,7 +72,7 @@ def settings_page(request):
         if user.password != request.user.password or user.session_generation != request.user.session_generation:
             logout(request)
             return redirect("accounts:login")
-    learner = get_object_or_404(linked_students(user))
+    learner = portal_learner(user)
     action = request.POST.get("action") if post else None
     password = ChangePassword(user, request.POST if action == "password" else None)
     sessions = EndSessionsForm(request.POST if action == "sessions" else None)
@@ -107,6 +107,7 @@ def settings_page(request):
         messages.success(request, "Notification preferences saved.")
         return redirect("dashboard:security")
     return render(request, "dashboard/security.html", {
-        "learner": learner, "password": password, "sessions": sessions, "preferences": preferences,
+        "learner": learner, "access_pending": not learner,
+        "password": password, "sessions": sessions, "preferences": preferences,
         "history": user.audit_actions.filter(action__in=["login", "logout"])[:10],
     })

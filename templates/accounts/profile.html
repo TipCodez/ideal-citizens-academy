@@ -4,7 +4,8 @@
 {% block page_subtitle %}Your account details and access scope.{% endblock %}
 
 {% block content %}
-<div class="max-w-xl animate-fade-up">
+<div class="max-w-xl space-y-5 animate-fade-up">
+  {% if access_pending %}{% include "dashboard/access_pending.html" %}{% endif %}
   <div class="ica-card p-5 sm:p-8 text-center">
     <div class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-display text-2xl font-bold text-white mb-4" style="background:linear-gradient(135deg,#1768B3,#092A48)">
       {{ profile_user.initials }}

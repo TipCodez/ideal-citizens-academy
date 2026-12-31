@@ -2,14 +2,21 @@
 {% block title %}More{% endblock %}
 {% block page_title %}More{% endblock %}
 {% block study %}
+{% if access_pending %}{% include "dashboard/access_pending.html" %}{% endif %}
 <nav class="grid gap-4 sm:grid-cols-2" aria-label="Student services">
+  {% if not access_pending %}
   <a class="ica-study-link" href="{% url 'dashboard:card' %}">Student ID<span>View or download your school-issued card</span></a>
   <a class="ica-study-link" href="{% url 'dashboard:requests' %}">Requests &amp; support<span>Ask for a correction, report a problem or check a reply</span></a>
+  {% endif %}
   <a class="ica-study-link" href="{% url 'dashboard:security' %}">Account &amp; security<span>Password, devices and notification preferences</span></a>
+  {% if access_pending %}
+  <a class="ica-study-link" href="{% url 'dashboard:personal' %}">My profile<span>Username, email, school and campus</span></a>
+  {% else %}
   <a class="ica-study-link" href="{% url 'dashboard:personal' %}">Personal data<span>Profile picture, contact details and email</span></a>
   <a class="ica-study-link" href="{% url 'dashboard:alerts' %}">Notifications<span>Updates from your school</span></a>
   <a class="ica-study-link" href="{% url 'notifications:board' %}">Notice board<span>Announcements and school events</span></a>
   <a class="ica-study-link" href="{% url 'dashboard:calendar' %}">Calendar<span>Upcoming dates and deadlines</span></a>
+  {% endif %}
 </nav>
 <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="ica-btn ica-btn-ghost">Sign out</button></form>
 {% endblock %}

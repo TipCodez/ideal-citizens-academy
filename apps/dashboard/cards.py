@@ -26,7 +26,7 @@ from apps.students.models import Student
 
 from .models import StudentCard
 from .profile import clean_portrait
-from .student import current_class, linked_students
+from .student import account_only, current_class, portal_learner
 
 
 class IssueForm(forms.Form):
@@ -101,7 +101,11 @@ def _qr(card):
 @never_cache
 @require_GET
 def identity(request, download=False):
-    learner = get_object_or_404(linked_students(request.user))
+    learner = portal_learner(request.user)
+    if not learner:
+        if download:
+            raise Http404
+        return account_only(request)
     card = _cards().filter(student=learner).first()
     if not card or not card.valid:
         if download:

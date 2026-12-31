@@ -8,6 +8,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.home, name="home"),
     path("my/profile/", portal.profile, name="personal"),
+    path("my/check-access/", portal.check_access, name="check_access"),
     path("my/card/", cards.identity, name="card"),
     path("my/card.pdf", cards.identity, {"download": True}, name="card_pdf"),
     path("cards/<int:pk>/issue/", cards.issue, name="issue_card"),

@@ -171,6 +171,16 @@ users to the school office.
 
 ### Student portal
 
+**If a student signs in but cannot see records:** open **Personal data →
+Check access** to retry the same verified admission-number match used at
+sign-in. For a different username, an administrator can open **Portal access →
+Unmatched logins → Connect student**, verify the identity, enter the admission
+number and save. Refresh the portal; no password reset is needed. If another
+login already owns the record, use that school-issued login. Review inactive
+or deliberately disconnected records in **Students** before restoring access.
+New student logins in Users & Roles require an existing active student;
+normally the school creates both together through admission.
+
 The dashboard keeps homework, timetable, recent grades and reports. Students
 can also open **Personal data**, **Fee statement**, **Results** and **Notice board**.
 Only the active learner linked to the signed-in student account is used. The

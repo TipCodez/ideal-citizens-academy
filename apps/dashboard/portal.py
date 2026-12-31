@@ -10,15 +10,31 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.models import User
+from apps.accounts.provisioning import reconcile_login
 from apps.assessments.positions import class_position
 from apps.finance.models import Invoice, Payment
 from apps.students.models import EmailChange, StudentPortrait
 
 from .profile import ContactForm, EmailForm, VerifyForm, request_change, send_code, verify_change
-from .student import current_class, linked_students, published_results
+from .student import account_only, current_class, linked_students, portal_learner, published_results
+
+
+@login_required
+@never_cache
+@require_POST
+def check_access(request):
+    if request.user.role != "student":
+        raise Http404
+    if not linked_students(request.user).exists():
+        reconcile_login(request.user)
+    if linked_students(request.user).exists():
+        messages.success(request, "Your student record is connected.")
+    else:
+        messages.warning(request, "We still can’t verify this login. Ask the school office to check your student account.")
+    return redirect("dashboard:personal")
 
 
 @login_required
@@ -31,10 +47,9 @@ def profile(request):
     user = request.user
     if post:
         user = User.objects.select_for_update().get(pk=user.pk)
-    students = linked_students(user)
-    if post:
-        students = students.select_for_update(of=("self",))
-    learner = get_object_or_404(students)
+    learner = portal_learner(user, lock=post)
+    if not learner:
+        return account_only(request)
     change = EmailChange.objects.filter(account=user).first()
     action = request.POST.get("action") if post else None
     contact = ContactForm(request.POST if action == "contact" else None, request.FILES,
@@ -75,7 +90,9 @@ def photo(request):
 @never_cache
 @require_GET
 def results(request):
-    learner = get_object_or_404(linked_students(request.user))
+    learner = portal_learner(request.user)
+    if not learner:
+        return account_only(request)
     scores, reports = published_results(learner)
     page = Paginator(scores, 20).get_page(request.GET.get("page"))
     cards = Paginator(reports, 4).get_page(request.GET.get("reports"))
@@ -88,7 +105,9 @@ def results(request):
 @never_cache
 @require_GET
 def statement(request):
-    learner = get_object_or_404(linked_students(request.user))
+    learner = portal_learner(request.user)
+    if not learner:
+        return account_only(request)
     return render(request, "dashboard/statement.html", statement_data(request, learner))
 
 

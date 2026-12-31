@@ -3,7 +3,7 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -188,6 +188,48 @@ class PortalTests(TestCase):
         self.assertNotContains(page, "other-parent")
         self.assertNotContains(page, "Issue temporary password")
         self.assertEqual(self.client.post(self.url + "?kind=orphan").status_code, 403)
+
+    def test_student_login_creation_requires_a_verified_record(self):
+        self.client.force_login(self.admin)
+        url = reverse("accounts:user_create")
+        data = {"username": "custom-login", "role": "student", "school": self.school.pk,
+                "first_name": "Kofi", "last_name": "Mensah", "is_active": "on",
+                "password": "Test.pass-439!", "confirm_password": "Test.pass-439!"}
+        self.assertContains(self.client.post(url, data), "Enter a unique admission number")
+        self.assertFalse(User.objects.filter(username=data["username"]).exists())
+        data["admission_number"] = self.learner.admission_number
+        self.assertRedirects(self.client.post(url, data), reverse("accounts:user_list"))
+        self.learner.refresh_from_db()
+        self.assertEqual(self.learner.user.username, data["username"])
+        self.assertContains(self.client.post(url, {**data, "username": "copy"}), "already has a login")
+        self.assertFalse(User.objects.filter(username="copy").exists())
+
+    def test_admin_repairs_existing_session_and_cannot_take_over_blocked_or_foreign_records(self):
+        account = User.objects.create_user("custom", role="student", school=self.school)
+        student_session = Client()
+        student_session.force_login(account)
+        self.assertContains(student_session.get("/my/profile/"), "Check access")
+        self.client.force_login(self.admin)
+        url = reverse("accounts:user_edit", args=[account.pk])
+        data = {"username": account.username, "role": "student", "school": self.school.pk,
+                "first_name": "Kofi", "last_name": "Mensah", "is_active": "on",
+                "admission_number": self.learner.admission_number}
+        campus = Campus.objects.create(school=self.school, name="Second", code="S")
+        for invalid in ({"campus": campus.pk}, {"last_name": "Other"},
+                        {"school": School.objects.create(name="Other", code="OT").pk}):
+            self.assertEqual(self.client.post(url, {**data, **invalid}).status_code, 200)
+            self.assertIsNone(Student.objects.get().user_id)
+        self.learner.portal_link_blocked = True
+        self.learner.save()
+        self.assertContains(self.client.post(url, data), "Review the student")
+        self.learner.refresh_from_db()
+        self.assertIsNone(self.learner.user_id)
+        self.learner.portal_link_blocked = False
+        self.learner.save()
+        self.assertRedirects(self.client.post(url, data), reverse("accounts:user_list"))
+        self.learner.refresh_from_db()
+        self.assertEqual(self.learner.user_id, account.pk)
+        self.assertContains(student_session.get("/my/profile/"), self.learner.index_number)
 
     def test_failed_provisioning_rolls_back_family(self):
         with patch("apps.accounts.provisioning.log_action", side_effect=[None, RuntimeError("audit unavailable")]):

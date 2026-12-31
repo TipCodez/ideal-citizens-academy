@@ -1,4 +1,6 @@
 from django.db.models import Exists, OuterRef
+from django.http import Http404
+from django.shortcuts import render
 from django.utils import timezone
 
 from apps.academics.models import HomeworkAssignment
@@ -21,6 +23,22 @@ def linked_students(user):
     if user.campus_id:
         learners = learners.filter(campus_id=user.campus_id)
     return learners
+
+
+def portal_learner(user, *, lock=False):
+    """Only student accounts get the recovery screen. Never relax record scope."""
+    if user.role != "student":
+        raise Http404
+    students = linked_students(user)
+    if lock:
+        students = students.select_for_update(of=("self",))
+    return students.first()
+
+
+def account_only(request):
+    return render(request, "accounts/profile.html", {
+        "profile_user": request.user, "access_pending": True,
+    })
 
 
 def current_class(student):
@@ -51,8 +69,9 @@ def student_context(user, year):
         "workspace_title": "Student portal",
         "workspace_subtitle": "Your weekly timetable, homework and published results.",
     }
-    student = linked_students(user).first()
+    student = portal_learner(user)
     if not student:
+        context.update(access_pending=True, workspace_subtitle="Check access to your student record.")
         return context
 
     enrollment = current_class(student)

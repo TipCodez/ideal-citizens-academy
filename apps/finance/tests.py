@@ -218,7 +218,14 @@ class FinanceWorkflowTests(TestCase):
         self.assertNotContains(self.client.get(url), invoice.invoice_number)
         self.student.portal_link_blocked = True
         self.student.save()
-        self.assertEqual(self.client.get(url).status_code, 404)
+        Invoice.objects.filter(pk=invoice.pk).update(status="issued")
+        blocked = self.client.get(url)
+        self.assertContains(blocked, "Check access")
+        self.assertNotContains(blocked, invoice.invoice_number)
+        self.assertNotContains(blocked, payment.receipt_number)
+        self.assertNotIn("invoices", blocked.context)
+        self.assertEqual(self.client.get(receipt_url).status_code, 404)
+        self.assertEqual(self.client.get(reverse("dashboard:statement_pdf")).status_code, 404)
 
     def test_partial_and_final_payments_update_balance_and_status(self):
         self._generate()

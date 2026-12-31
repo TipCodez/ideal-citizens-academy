@@ -41,7 +41,7 @@
           <p>Username: {{ row.orphan.username }}</p>
         </div>
         <a class="ica-btn ica-btn-ghost" href="{% if row.orphan.role == 'student' %}{% url 'students:student_list' %}{% else %}{% url 'students:guardian_list' %}{% endif %}">Find record</a>
-        <a class="ica-btn ica-btn-ghost" href="{% url 'accounts:user_edit' row.orphan.pk %}">Review login</a>
+        <a class="ica-btn ica-btn-ghost" href="{% url 'accounts:user_edit' row.orphan.pk %}">{% if row.orphan.role == 'student' %}Connect student{% else %}Review login{% endif %}</a>
       {% else %}
       <div class="min-w-0 break-words">
         <p class="text-xs text-slate-600">{{ row.kind|capfirst }} · #{{ row.profile.pk }}</p>

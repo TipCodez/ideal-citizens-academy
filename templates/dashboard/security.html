@@ -24,7 +24,7 @@
       {% csrf_token %}<input type="hidden" name="action" value="preferences">
       <h2 class="font-semibold text-lg">Notification preferences</h2>
       <p class="text-sm text-slate-600">Security messages, password resets and important school notices in the portal stay on.</p>
-      <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:personal' %}">{{ request.user.email|default:"Add your email" }}</a>
+      <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:personal' %}">{{ request.user.email|default:"My profile" }}</a>
       {% for field in preferences %}
         {% if forloop.counter == 4 %}<h3 class="font-semibold border-t pt-3">In the portal</h3>{% endif %}
         <label class="flex items-center gap-3 min-h-[44px] cursor-pointer">{{ field }} {{ field.label }}</label>

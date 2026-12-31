@@ -14,7 +14,7 @@ from apps.academics.models import GradeScale
 
 from . import learning
 from .models import ReadAlert
-from .student import class_position, current_class, linked_students, published_results
+from .student import account_only, class_position, current_class, portal_learner, published_results
 
 
 def selected_term(request, learner):
@@ -66,7 +66,11 @@ def progress(learner):
 @never_cache
 @require_GET
 def study(request, section):
-    learner = get_object_or_404(linked_students(request.user))
+    learner = portal_learner(request.user)
+    if not learner and section != "more":
+        return account_only(request)
+    if not learner:
+        return render(request, "dashboard/more.html", {"access_pending": True})
     enrollment = current_class(learner)
     now = timezone.now()
     data = {"learner": learner, "enrollment": enrollment, "section": section,
@@ -110,7 +114,9 @@ def study(request, section):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def alerts(request):
-    learner = get_object_or_404(linked_students(request.user))
+    learner = portal_learner(request.user)
+    if not learner:
+        return account_only(request)
     rows = learning.inbox(learner)
     if request.method == "POST":
         key = request.POST.get("key")

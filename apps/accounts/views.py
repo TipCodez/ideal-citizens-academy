@@ -80,7 +80,10 @@ def user_create(request):
         form = UserForm(request.POST, request.FILES, actor=request.user)
         if form.is_valid():
             user = form.save()
-            reconcile_login(user)
+            if form.student_record:
+                log_action(request.user, "update", form.student_record, f"Connected student login #{user.pk}.")
+            else:
+                reconcile_login(user)
             notify_account(user)
             log_action(request.user, "create", target=user, description=f"Created user {user.username}.")
             messages.success(request, f"User “{user.get_full_name() or user.username}” was created.")
@@ -102,6 +105,9 @@ def user_edit(request, pk):
         form = UserForm(request.POST, request.FILES, instance=user_obj, actor=request.user)
         if form.is_valid():
             user_obj = form.save()
+            if form.student_record:
+                log_action(request.user, "update", form.student_record, f"Connected student login #{user_obj.pk}.")
+                messages.success(request, "Student record connected. The student can refresh their portal.")
             if form.cleaned_data.get("password") and user_obj.role in {"parent", "student"}:
                 notify_account(user_obj, temporary=True)
             elif "email" in form.changed_data:
@@ -129,6 +135,6 @@ def user_toggle_suspend(request, pk):
 
 @login_required
 def my_profile(request):
-    if request.user.role == "student" and hasattr(request.user, "student_profile"):
+    if request.user.role == "student":
         return redirect("dashboard:personal")
     return render(request, "accounts/profile.html", {"profile_user": request.user})

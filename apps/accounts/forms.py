@@ -2,8 +2,10 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
+from apps.students.models import Student
 from .models import Role, User
 
 
@@ -60,6 +62,12 @@ class FirstPasswordForm(PasswordChangeForm):
 
 
 class UserForm(forms.ModelForm):
+    admission_number = forms.CharField(
+        required=False, max_length=30, label="Student admission number",
+        widget=forms.TextInput(attrs={"class": "ica-input", "autocomplete": "off"}),
+        help_text="Students only. Verify their identity before connecting an existing record. "
+                  "Leave blank if the username is the admission number.",
+    )
     password = forms.CharField(
         label="Password",
         widget=forms.PasswordInput(attrs={"class": "ica-input", "autocomplete": "new-password"}),
@@ -92,6 +100,13 @@ class UserForm(forms.ModelForm):
 
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk and hasattr(self.instance, "student_profile"):
+            self.fields.pop("admission_number")
+        elif self.instance.pk and self.instance.role == Role.STUDENT:
+            self.fields["admission_number"].help_text = (
+                "Enter the admission number to connect this login after verifying the student. "
+                "Leave blank to edit the login only."
+            )
         if not actor.is_superuser and actor.role != Role.SUPER_ADMIN:
             self.fields["school"].queryset = self.fields["school"].queryset.filter(pk=actor.school_id)
             self.fields["school"].required = True
@@ -105,6 +120,34 @@ class UserForm(forms.ModelForm):
         else:
             self.fields["password"].help_text = "Leave both password fields blank to keep the current password."
 
+    def _student_record(self, data):
+        number = data.get("admission_number") or data.get("username")
+        school = data.get("school")
+        if not school or not school.is_active or not number:
+            raise ValidationError("Choose an active school and enter the student's admission number.")
+        records = Student.objects.select_for_update().filter(school=school, admission_number__iexact=number)
+        matches = list(records[:2])
+        if len(matches) != 1:
+            raise ValidationError("Enter a unique admission number for this school. Admit the student first if needed.")
+        student = matches[0]
+        if student.user_id:
+            raise ValidationError("This student already has a login. Use Portal access to review it.")
+        if student.portal_link_blocked or student.status != Student.Status.ACTIVE:
+            raise ValidationError("Review the student's status and portal access on the student record first.")
+        if student.campus.school_id != school.pk or (data.get("campus") and data["campus"] != student.campus):
+            raise ValidationError("Select the campus on the student record.")
+        for field in ("first_name", "last_name"):
+            if not data.get(field) or data[field].casefold() != getattr(student, field).strip().casefold():
+                raise ValidationError("Check the first and last names against the student record.")
+        conflicts = User.objects.filter(school=school).filter(
+            Q(username__iexact=number) | Q(email__iexact=number)
+        ).exclude(pk=self.instance.pk)
+        if conflicts.exists() or Student.objects.filter(
+            school=school, admission_number__iexact=data.get("username", "")
+        ).exclude(pk=student.pk).exists():
+            raise ValidationError("Another login or student uses this identifier. Review Portal access.")
+        return student
+
     def clean_username(self):
         value = User.normalize_username(self.cleaned_data["username"])
         if User.objects.filter(username__iexact=value).exclude(pk=self.instance.pk).exists():
@@ -117,6 +160,18 @@ class UserForm(forms.ModelForm):
         school = cleaned_data.get("school")
         if campus and campus.school != school:
             self.add_error("campus", "Choose a campus in this school.")
+        self.student_record = None
+        if cleaned_data.get("role") == Role.STUDENT:
+            new_student_login = not self.instance.pk or self.instance.role != Role.STUDENT
+            if not self.errors and (new_student_login or cleaned_data.get("admission_number")):
+                if self.instance.is_staff or self.instance.is_superuser or hasattr(self.instance, "guardian_profile"):
+                    raise ValidationError("Use a dedicated student login.")
+                try:
+                    self.student_record = self._student_record(cleaned_data)
+                except ValidationError as error:
+                    self.add_error("admission_number" if "admission_number" in self.fields else None, error)
+        elif cleaned_data.get("admission_number"):
+            self.add_error("admission_number", "Only student logins can be linked to a student record.")
         if self.instance.pk and (hasattr(self.instance, "student_profile") or hasattr(self.instance, "guardian_profile")):
             if {"school", "role", "username", "campus"}.intersection(self.changed_data):
                 raise ValidationError("Unlink the portal profile before changing its role, username or placement.")
@@ -145,4 +200,7 @@ class UserForm(forms.ModelForm):
             user.set_unusable_password()
         if commit:
             user.save()
+            if self.student_record:
+                self.student_record.user = user
+                self.student_record.save(update_fields=["user", "updated_at"])
         return user

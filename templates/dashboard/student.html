@@ -34,9 +34,5 @@
   {% include "dashboard/grades.html" %}
 </div>
 {% else %}
-<section class="ica-card p-6">
-  <h2 class="font-display font-semibold">Connect your learner record</h2>
-  <p class="mt-2 text-sm text-slate-600">We couldn’t verify an active learner record for <strong>{{ request.user.username }}</strong>. Check that you used the sign-in details your school issued. Your results remain private until the record is verified.</p>
-  <a href="{% url 'accounts:profile' %}" class="ica-btn ica-btn-ghost mt-4">My profile</a>
-</section>
+{% include "dashboard/access_pending.html" %}
 {% endif %}

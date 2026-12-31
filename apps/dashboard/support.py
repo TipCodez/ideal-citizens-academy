@@ -18,7 +18,7 @@ from apps.audit.utils import log_action
 from apps.notifications.services import notify_request
 
 from .models import RequestUpdate, StudentRequest
-from .student import linked_students
+from .student import account_only, linked_students, portal_learner
 
 
 class TicketForm(forms.ModelForm):
@@ -76,8 +76,9 @@ def requests(request):
     learner = None
     form = None
     if user.role == "student" and not user.is_superuser:
-        learner = get_object_or_404(linked_students(user).select_for_update(of=("self",))
-                                    if request.method == "POST" else linked_students(user))
+        learner = portal_learner(user, lock=request.method == "POST")
+        if not learner:
+            return account_only(request)
         initial = request.GET.get("category")
         form = TicketForm(request.POST if request.method == "POST" else None, initial={"category": initial})
         if form.is_valid():
