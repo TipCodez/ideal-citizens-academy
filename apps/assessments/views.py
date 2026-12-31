@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.academics.models import ClassRoom, Subject, Term
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_assessment, notify_family
 from apps.students.models import Enrollment
 
 from .forms import AssessmentForm, ReportBatchForm, ReportCommentForm
@@ -234,9 +235,9 @@ def score_entry(request, pk):
 @login_required
 @transaction.atomic
 def assessment_publish(request, pk):
-    if request.method != "POST":
+    if request.method != "POST" or not _can_manage(request):
         return HttpResponseForbidden("This action is not permitted.")
-    assessment = get_object_or_404(_assessments_for(request), pk=pk)
+    assessment = get_object_or_404(_assessments_for(request).select_for_update(of=("self",)), pk=pk)
     if not _can_manage(request, assessment):
         return HttpResponseForbidden("You do not have permission to publish this assessment.")
     _sync_scores(assessment, request.user)
@@ -252,6 +253,7 @@ def assessment_publish(request, pk):
         assessment.published_at = timezone.now()
         assessment.save(update_fields=["status", "published_by", "published_at", "updated_at"])
         log_action(request.user, "approve", assessment, f"Published assessment results for {assessment}.")
+        notify_assessment(assessment)
         messages.success(request, "Assessment results were published.")
     return redirect("assessments:assessment_detail", pk=assessment.pk)
 
@@ -398,10 +400,11 @@ def report_comments(request, pk):
 
 
 @login_required
+@transaction.atomic
 def report_publish(request, pk):
     if request.method != "POST" or not (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS):
         return HttpResponseForbidden("Only academic leadership can publish report cards.")
-    report = get_object_or_404(_reports_for(request), pk=pk)
+    report = get_object_or_404(_reports_for(request).select_for_update(of=("self",)), pk=pk)
     if report.status != ReportCard.Status.DRAFT:
         messages.warning(request, "This report card is already published.")
     elif not report.subject_results.exists():
@@ -412,6 +415,7 @@ def report_publish(request, pk):
         report.published_at = timezone.now()
         report.save(update_fields=["status", "published_by", "published_at", "updated_at"])
         log_action(request.user, "approve", report, f"Published report card for {report.student.full_name}.")
+        notify_family("report", report, report.student_id)
         messages.success(request, "Report card was published to authorised guardians.")
     return redirect("assessments:report_detail", pk=report.pk)
 

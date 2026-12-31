@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.organisations.models import School
+from apps.notifications.services import notify_family, notify_invoices
 from apps.students.models import Enrollment
 
 from .models import Expense, FeeStructure, Invoice, InvoiceLine, Payment
@@ -44,7 +45,8 @@ def generate_invoices(*, term, classroom, actor):
     prefix = f"INV-{term.academic_year.start_date.year}"
     next_number = _next_number(Invoice, school, "invoice_number", prefix)
     sequence = int(next_number.rsplit("-", 1)[1])
-    created = skipped = 0
+    invoices = []
+    skipped = 0
     for enrollment in enrollments:
         if Invoice.objects.filter(student=enrollment.student, term=term).exists():
             skipped += 1
@@ -70,9 +72,10 @@ def generate_invoices(*, term, classroom, actor):
             )
             for item in structures
         ])
+        invoices.append(invoice)
         sequence += 1
-        created += 1
-    return created, skipped
+    notify_invoices(school, invoices)
+    return len(invoices), skipped
 
 
 @transaction.atomic
@@ -100,6 +103,7 @@ def record_payment(*, invoice, amount, method, paid_on, reference, note, actor):
     payment.save()
     locked_invoice.refresh_status()
     locked_invoice.save(update_fields=["status", "updated_at"])
+    notify_family("receipt", payment, locked_invoice.student_id)
     return payment
 
 

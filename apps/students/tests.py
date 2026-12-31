@@ -1,7 +1,8 @@
 import datetime
 
+from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.academics.models import AcademicYear, ClassRoom, EducationLevel
@@ -149,6 +150,16 @@ class GuardianIntakeTests(TestCase):
         page = self.client.get(reverse("students:guardian_list"))
         self.assertContains(page, "Ama Brown")
         self.assertContains(page, "Kojo Brown")
+
+    @override_settings(PUBLIC_BASE_URL="https://school.example.org")
+    def test_family_registration_sends_account_and_admission_notices(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(self.url, {
+                **self.learner, **self.contact, "recovery_email": "learner@example.org",
+            })
+        for subject in ("portal account", "Admission confirmed"):
+            sent = [msg.to for msg in mail.outbox if subject in msg.subject]
+            self.assertCountEqual(sent, [["learner@example.org"], ["abena@example.org"]])
 
     def test_registration_keeps_student_recovery_separate_from_guardian(self):
         response = self.client.post(self.url, {

@@ -1,8 +1,9 @@
 import datetime
 from decimal import Decimal
 
+from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.academics.models import (
@@ -189,6 +190,37 @@ class AssessmentWorkflowTests(TestCase):
         assessment.refresh_from_db()
         self.assertEqual(assessment.status, Assessment.Status.PUBLISHED)
         self.assertEqual(assessment.published_by, self.teacher)
+
+    @override_settings(PUBLIC_BASE_URL="https://school.example.org")
+    def test_result_emails_are_individual_and_exclude_marks(self):
+        self.parent_user.email = "guardian@example.org"
+        self.parent_user.save()
+        self.student.user = User.objects.create_user(
+            "learner", role="student", school=self.school, email="student@example.org",
+        )
+        self.student.save()
+        assessment = self.make_assessment()
+        AssessmentScore.objects.create(assessment=assessment, student=self.student, score=Decimal("17.75"))
+        self.client.force_login(self.teacher)
+        url = reverse("assessments:assessment_publish", args=[assessment.pk])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url)
+        self.assertFalse(mail.outbox)
+        assessment.scores.filter(student=self.second_student).update(is_absent=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url)
+            self.client.post(url)
+        self.assertCountEqual([msg.to for msg in mail.outbox], [["guardian@example.org"], ["student@example.org"]])
+        self.assertNotIn("17.75", mail.outbox[0].body)
+        generate_report_cards(term=self.term, classroom=self.classroom, actor=self.officer)
+        report = ReportCard.objects.get(student=self.student)
+        self.client.force_login(self.officer)
+        StudentGuardian.objects.update(receives_academic_updates=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("assessments:report_publish", args=[report.pk]))
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertIn("Report card", mail.outbox[-1].subject)
+        self.assertEqual(mail.outbox[-1].to, ["student@example.org"])
 
     def test_grade_is_calculated_from_percentage(self):
         assessment = self.make_assessment()

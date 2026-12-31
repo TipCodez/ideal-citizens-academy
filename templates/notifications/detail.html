@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.title }}{% endblock %}
+{% block page_title %}{% if notice.published_at %}Notice board{% else %}Review draft{% endif %}{% endblock %}
+{% block page_subtitle %}{{ notice.school.name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-4 break-words">
+  <a href="{% url 'notifications:board' %}" class="ica-btn ica-btn-ghost">All notices</a>
+  <article class="ica-card p-5 sm:p-7 space-y-4">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <span class="ica-badge ica-badge-info">{{ notice.get_kind_display }}</span>
+      {% if notice.published_at %}Published {{ notice.published_at|date:"j M Y, H:i" }}{% else %}Draft · Not sent{% endif %}
+    </div>
+    <h2 class="text-xl font-semibold">{{ notice.title }}</h2>
+    {% if notice.event_at %}
+      <div class="rounded-lg bg-sky-50 p-4">
+        <p class="font-semibold">{{ notice.event_at|date:"l, j F Y · H:i T" }}</p>
+        <p>{{ notice.venue }}</p>
+      </div>
+    {% endif %}
+    <div class="leading-relaxed space-y-3">{{ notice.body|linebreaks }}</div>
+  </article>
+  {% if not notice.published_at %}
+    <form method="post" action="{% url 'notifications:publish' notice.pk %}" class="ica-card p-5 space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ notice.updated_at.isoformat }}">
+      <h2 class="font-semibold">{{ notice.school.name }} · {{ notice.get_audience_display }}</h2>
+      <p class="text-sm text-slate-700">Publishing makes this notice visible in the portal and cannot be undone.
+        {% if recipients %}Currently eligible: {{ recipients }} email address{{ recipients|pluralize:"es" }}.
+        {% else %}No eligible email addresses. This will be a portal-only notice.{% endif %}
+      </p>
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <a class="ica-btn ica-btn-ghost" href="{% url 'notifications:edit' notice.pk %}">Edit draft</a>
+        <button type="submit" class="ica-btn ica-btn-primary">Publish{% if recipients %} and email{% endif %}</button>
+      </div>
+    </form>
+  {% elif counts != None %}
+    <section class="ica-card p-5 space-y-2" aria-label="Delivery status">
+      <h2 class="font-semibold">{{ notice.get_audience_display }} · Email status</h2>
+      <div class="flex flex-wrap gap-4">
+        {% for count in counts %}<span>{{ count.state|capfirst }}: {{ count.total }}</span>
+        {% empty %}No eligible email addresses.{% endfor %}
+      </div>
+      <p class="text-sm text-slate-600">Refresh for updates. Sent means the email provider accepted the message.</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

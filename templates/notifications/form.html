@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Compose notice{% endblock %}
+{% block page_title %}Compose notice{% endblock %}
+{% block page_subtitle %}Review your draft before sending{% endblock %}
+{% block content %}
+<form method="post" class="ica-card mx-auto max-w-2xl space-y-5 p-5 sm:p-7">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "partials/field.html" with field=form.school %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include "partials/field.html" with field=form.kind %}
+    {% include "partials/field.html" with field=form.audience %}
+  </div>
+  {% include "partials/field.html" with field=form.title %}
+  {% include "partials/field.html" with field=form.body %}
+  <fieldset id="event-details" class="min-w-0 space-y-4">
+    <legend class="font-semibold">Event details</legend>
+    {% include "partials/field.html" with field=form.event_at %}
+    {% include "partials/field.html" with field=form.venue %}
+  </fieldset>
+  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <a href="{% url 'notifications:board' %}" class="ica-btn ica-btn-ghost">Cancel</a>
+    <button class="ica-btn ica-btn-primary" type="submit">Save and preview</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const noticeType = document.getElementById("id_kind");
+  function showEventFields() {
+    const details = document.getElementById("event-details");
+    details.hidden = details.disabled = noticeType.value !== "event";
+    details.querySelectorAll("input").forEach(input => input.required = !details.hidden);
+  }
+  noticeType.addEventListener("change", showEventFields);
+  showEventFields();
+</script>
+{% endblock %}

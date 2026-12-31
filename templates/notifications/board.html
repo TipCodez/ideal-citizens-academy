@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Notice board{% endblock %}
+{% block page_title %}Notice board{% endblock %}
+{% block page_subtitle %}School announcements and events{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-4">
+  {% if manage %}
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold">School notices</h2>
+    <a class="ica-btn ica-btn-primary" href="{% url 'notifications:compose' %}">New notice</a>
+  </div>
+  {% endif %}
+  {% for notice in page %}
+  <a href="{% url 'notifications:detail' notice.pk %}" class="ica-card block p-5 space-y-2 break-words hover:border-blue-500 focus-visible:outline-blue-700">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <span class="ica-badge ica-badge-info">{{ notice.get_kind_display }}</span>
+      {% if notice.published_at %}{{ notice.published_at|date:"j M Y" }}{% else %}<strong>Draft</strong>{% endif %}
+      {% if manage %} · {{ notice.school.name }} · {{ notice.get_audience_display }}{% endif %}
+    </div>
+    <h2 class="text-lg font-semibold text-blue-900">{{ notice.title }}</h2>
+    {% if notice.event_at %}<p class="font-medium">{{ notice.event_at|date:"D, j M Y · H:i T" }} · {{ notice.venue }}</p>{% endif %}
+    <p class="text-sm text-slate-600">{{ notice.body|truncatechars:150 }}</p>
+  </a>
+  {% empty %}
+  <p class="ica-card p-6 text-slate-600">No notices yet. School announcements and events will appear here.</p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+  <nav aria-label="Notice pages" class="flex flex-wrap items-center justify-center gap-3">
+    {% if page.has_previous %}<a class="ica-btn ica-btn-ghost" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a class="ica-btn ica-btn-ghost" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

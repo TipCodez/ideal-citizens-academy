@@ -6,6 +6,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_family
 from apps.accounts.permissions import ADMIN_ROLES, has_role
 from apps.accounts.provisioning import provision_family
 
@@ -184,12 +185,10 @@ def _student_form(request, pk=None):
         if not student:
             _save_guardian(obj, request.user, **intake)
         if not was_active and obj.status == Student.Status.ACTIVE:
-            results = provision_family(obj, request.user)
             email = form.cleaned_data.get("recovery_email")
-            if email and results[0].action == "create":
-                obj.user.email = email
-                obj.user.save(update_fields=["email", "updated_at"])
-            elif email:
+            results = provision_family(obj, request.user, student_email=email or "")
+            notify_family("admission", obj, obj.pk)
+            if email and results[0].action != "create":
                 messages.warning(request, "Existing or unmatched login: verify the student email in Users & Roles.")
         elif form.cleaned_data.get("recovery_email"):
             messages.warning(request, "No active student login yet. Add the email in Users & Roles after activation.")

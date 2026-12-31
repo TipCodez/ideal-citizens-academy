@@ -169,6 +169,43 @@ disable that code, but the link still works. Completing either method revokes
 both and requires a fresh sign-in. Without email configuration the form directs
 users to the school office.
 
+### School notices and automatic email
+
+Run `python manage.py migrate --noinput` before serving this release (included in
+`build.sh`). School emails reuse the configured Gmail API or Resend sender and
+`PUBLIC_BASE_URL`. No extra sender credentials or paid worker are required.
+If the sender authorization expires, both recovery and school mail need it restored.
+
+- Administrators and headteachers: **Notice board → New notice**. Select the
+  school, guardians, students or both, then save and preview. Events require a
+  future time (Ghana time) and a venue. Only publishing makes the notice visible
+  to the selected audience. Reopen it to see email delivery counts.
+- Guardian and student recipients must have active learners in that school.
+  Linked accounts use their own email; unlinked guardians use their recorded
+  contact email. The same mailbox receives a notice once, even for siblings.
+- Approving an application sends the offer to the applicant's guardian.
+  Conversion or direct active admission confirms registration to the primary
+  guardian and student where email is available. Portal account and temporary
+  access alerts never contain passwords. Missing or invalid emails are skipped.
+- New invoices and payment receipts go only to financially authorized guardians.
+  Published assessments and report cards notify students and academically
+  authorized guardians; sign-in is required to read results.
+
+Non-recovery messages are queued in the database inside the originating
+transaction. A background thread starts after commit. Each message has one
+recipient; the worker checks permissions again before sending. Sent means the
+provider accepted it, not that it reached the inbox. Reset links and codes stay
+out of this queue and are never retried here.
+
+After an interrupted deployment, the next new notification resumes pending
+work. To drain it directly, run `python manage.py send_notifications`.
+After checking provider logs and fixing an outage, use
+`python manage.py send_notifications --school-id 1 --retry-failed` (replace 1
+with the school ID). A timeout may mean the provider accepted the message;
+check before retrying. Sent, skipped and interrupted in-flight (sending) rows
+are not automatically replayed. Review interrupted sends against provider
+records before taking further action.
+
 ### Existing schools
 
 Back up the target database and test on a staging copy. Run migrations before

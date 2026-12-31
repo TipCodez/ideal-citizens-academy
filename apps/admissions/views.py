@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_offer
 
 from .forms import (
     AdmissionApplicationForm,
@@ -182,10 +184,11 @@ def interview_create(request, pk):
 
 
 @login_required
+@transaction.atomic
 def application_decide(request, pk):
     if not _can_decide(request):
         return HttpResponseForbidden("Only authorised school leadership can make admission decisions.")
-    application = get_object_or_404(_applications_for(request), pk=pk)
+    application = get_object_or_404(_applications_for(request).select_for_update(of=("self",)), pk=pk)
     if hasattr(application, "decision"):
         messages.warning(request, "A decision has already been recorded and cannot be silently overwritten.")
         return redirect("admissions:application_detail", pk=application.pk)
@@ -204,13 +207,14 @@ def application_decide(request, pk):
         application.status = decision.decision
         application.save(update_fields=["status", "updated_at"])
         if decision.decision == AdmissionDecision.Decision.APPROVED:
-            AdmissionOffer.objects.create(
+            offer = AdmissionOffer.objects.create(
                 application=application,
                 reference=f"{application.application_number}-OFFER",
                 expires_on=form.cleaned_data["expires_on"],
                 conditions=form.cleaned_data["conditions"],
                 created_by=request.user,
             )
+            notify_offer(offer)
         action = "approve" if decision.decision == AdmissionDecision.Decision.APPROVED else "update"
         log_action(request.user, action, application, f"Recorded {decision.get_decision_display().lower()} decision for {application.application_number}.")
         messages.success(request, f"The application was {decision.get_decision_display().lower()}.")

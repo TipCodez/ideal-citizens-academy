@@ -16,6 +16,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_account
 from apps.organisations.models import School
 from apps.students.models import Guardian, Student
 from .forms import FirstPasswordForm
@@ -150,6 +151,7 @@ def issue_password(request, pk):
     account.set_temporary_password(temporary_password)
     account.save(update_fields=["password", "must_change_password", "temporary_password_expires_at", "updated_at"])
     log_action(request.user, "update", account, f"Issued temporary portal access for user #{account.pk}.")
+    notify_account(account, temporary=True)
     return render(request, "accounts/issued.html", {
         "account": account, "profile": profile, "temporary_password": temporary_password,
         "back": reverse("accounts:portal_access") + f"?school={account.school_id}&kind={profile._meta.model_name}",

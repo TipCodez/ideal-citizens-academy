@@ -1,8 +1,9 @@
 import datetime
 from decimal import Decimal
 
+from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.academics.models import AcademicYear, ClassRoom, EducationLevel, Term
@@ -160,6 +161,31 @@ class FinanceWorkflowTests(TestCase):
         self.assertEqual(invoice.total_amount, Decimal("575.00"))
         tuition_line = invoice.lines.get(description="Term tuition")
         self.assertEqual(tuition_line.detail, "Core term charge")
+
+    @override_settings(PUBLIC_BASE_URL="https://school.example.org")
+    def test_fee_mail_checks_permissions_even_after_recording(self):
+        self.parent_user.email = "payer@example.org"
+        self.parent_user.save()
+        with self.captureOnCommitCallbacks(execute=True):
+            self._generate()
+            self._generate()
+            invoice = Invoice.objects.get(student=self.student)
+            payment = record_payment(
+                invoice=invoice, amount=Decimal("200.00"), method=Payment.Method.CASH,
+                paid_on=datetime.date(2026, 8, 10), reference="", note="private", actor=self.accountant,
+            )
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("575.00", mail.outbox[0].body)
+        receipt = mail.outbox[1]
+        self.assertEqual(receipt.to, [self.parent_user.email])
+        self.assertIn(payment.receipt_number, receipt.body)
+        self.assertIn("375.00", receipt.body)
+        self.assertNotIn("private", receipt.body)
+        with self.captureOnCommitCallbacks(execute=True):
+            record_payment(invoice=invoice, amount=Decimal("10.00"), method=Payment.Method.CASH,
+                           paid_on=datetime.date(2026, 8, 11), reference="", note="", actor=self.accountant)
+            StudentGuardian.objects.update(receives_financial_updates=False)
+        self.assertEqual(len(mail.outbox), 2)
 
     def test_partial_and_final_payments_update_balance_and_status(self):
         self._generate()

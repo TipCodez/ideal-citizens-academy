@@ -1,7 +1,8 @@
 import datetime
 
+from django.core import mail
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -93,7 +94,12 @@ class AdmissionWorkflowTests(TestCase):
         response = self.client.get(reverse("admissions:application_decide", args=[self.application.pk]))
         self.assertEqual(response.status_code, 403)
 
+    @override_settings(PUBLIC_BASE_URL="https://school.example.org")
     def test_complete_view_workflow_converts_without_reentry(self):
+        from apps.notifications.worker import drain
+
+        self.application.guardian_email = "family@example.org"
+        self.application.save()
         self.client.force_login(self.receptionist)
         response = self.client.post(reverse("admissions:application_submit", args=[self.application.pk]))
         self.assertEqual(response.status_code, 302)
@@ -115,6 +121,10 @@ class AdmissionWorkflowTests(TestCase):
         self.application.refresh_from_db()
         self.assertEqual(self.application.status, AdmissionApplication.Status.APPROVED)
         self.assertTrue(hasattr(self.application, "offer"))
+        drain()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Admission offer", mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].to, ["family@example.org"])
         self.assertEqual(
             self.client.get(reverse("admissions:application_detail", args=[self.application.pk])).status_code,
             200,
@@ -144,6 +154,8 @@ class AdmissionWorkflowTests(TestCase):
         same_student, created = convert_application(self.application, self.receptionist)
         self.assertFalse(created)
         self.assertEqual(same_student.pk, student.pk)
+        drain()
+        self.assertEqual(sum("Admission confirmed" in msg.subject for msg in mail.outbox), 1)
         self.assertEqual(Student.objects.count(), 1)
 
     def test_verified_guardian_is_reused_without_replacing_credentials(self):

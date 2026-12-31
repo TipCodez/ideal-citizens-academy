@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from apps.students.models import Enrollment, Guardian, Student, StudentGuardian
 from apps.accounts.provisioning import provision_family
+from apps.notifications.services import notify_family
 
 from .models import AdmissionApplication, AdmissionOffer
 
@@ -105,4 +106,5 @@ def convert_application(application, actor, verified_guardian_id=None):
     application.converted_student = student
     application.status = AdmissionApplication.Status.CONVERTED
     application.save(update_fields=["converted_student", "status", "updated_at"])
+    notify_family("admission", student, student.pk)
     return student, True

@@ -17,7 +17,7 @@ class PortalProfileForm(forms.ModelForm):
 class StudentForm(PortalProfileForm):
     recovery_email = forms.EmailField(
         required=False, label="Student email (optional)", widget=forms.EmailInput(attrs={"class": TEXT}),
-        help_text="For password recovery. Use the student's own email, not a shared family address.",
+        help_text="For portal notices and password recovery. Use the student's own email, not a shared family address.",
     )
 
     def __init__(self, *args, link_account=False, **kwargs):

@@ -8,6 +8,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.http import HttpResponseForbidden
 
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_account
 
 from .forms import BrandedAuthenticationForm, UserForm
 from .models import User
@@ -80,6 +81,7 @@ def user_create(request):
         if form.is_valid():
             user = form.save()
             reconcile_login(user)
+            notify_account(user)
             log_action(request.user, "create", target=user, description=f"Created user {user.username}.")
             messages.success(request, f"User “{user.get_full_name() or user.username}” was created.")
             return redirect("accounts:user_list")
@@ -100,6 +102,10 @@ def user_edit(request, pk):
         form = UserForm(request.POST, request.FILES, instance=user_obj, actor=request.user)
         if form.is_valid():
             user_obj = form.save()
+            if form.cleaned_data.get("password") and user_obj.role in {"parent", "student"}:
+                notify_account(user_obj, temporary=True)
+            elif "email" in form.changed_data:
+                notify_account(user_obj)
             log_action(request.user, "update", target=user_obj, description=f"Updated user {user_obj.username}.")
             messages.success(request, f"User “{user_obj.get_full_name() or user_obj.username}” was updated.")
             return redirect("accounts:user_list")

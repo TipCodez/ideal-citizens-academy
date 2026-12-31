@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 
 from apps.audit.utils import log_action
+from apps.notifications.services import notify_account
 from apps.students.models import Guardian, Student
 from .models import User
 
@@ -112,7 +113,7 @@ def plan(profile):
     return Plan("create", "New portal account")
 
 
-def _new_user(profile):
+def _new_user(profile, student_email=""):
     student = isinstance(profile, Student)
     if student:
         username = User.normalize_username(profile.admission_number.strip())
@@ -126,13 +127,13 @@ def _new_user(profile):
         username=username, password=None, must_change_password=True,
         school_id=profile.school_id, campus_id=profile.campus_id if student else None,
         first_name=profile.first_name, last_name=profile.last_name,
-        phone="" if student else profile.phone, email="" if student else profile.email,
+        phone="" if student else profile.phone, email=student_email if student else profile.email,
         role="student" if student else "parent",
     )
 
 
 @transaction.atomic
-def provision(profile, actor=None, *, expected_user_id=None):
+def provision(profile, actor=None, *, expected_user_id=None, student_email=""):
     record = type(profile).objects.select_for_update().get(pk=profile.pk)
     result = plan(record)
     if expected_user_id and (result.action != "link" or result.account.pk != expected_user_id):
@@ -148,22 +149,24 @@ def provision(profile, actor=None, *, expected_user_id=None):
                 if checked.action != "link" or checked.account.pk != account.pk:
                     return Plan("review", "Account changed during registration.")
             else:
-                account = _new_user(record)
+                account = _new_user(record, student_email)
             record.user = account
             record.save(update_fields=["user", "updated_at"])
     except (ValidationError, IntegrityError):
         return Plan("review", "Account conflict. Verify the record before linking.")
     profile.user = account
+    if actor and not expected_user_id:
+        notify_account(account)
     log_action(actor, result.action if result.action == "create" else "update", account,
                f"Portal {result.action} for {record._meta.model_name} #{record.pk} in school #{record.school_id}.")
     return Plan(result.action, result.reason, account)
 
 
 @transaction.atomic
-def provision_family(student, actor):
+def provision_family(student, actor, *, student_email=""):
     if student.status != Student.Status.ACTIVE:
         return []
-    results = [provision(student, actor)]
+    results = [provision(student, actor, student_email=student_email)]
     guardians = Guardian.objects.filter(school_id=student.school_id, student_links__student=student).order_by("pk")
     for guardian in guardians:
         results.append(provision(guardian, actor))

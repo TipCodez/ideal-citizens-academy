@@ -34,14 +34,16 @@ def configured():
 
 
 @sensitive_variables()
-def _deliver(payload):
+def send_message(address, subject, text, html):
     try:
+        if settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend":
+            return bool(send_mail(subject, text, settings.DEFAULT_FROM_EMAIL, [address], html_message=html))
         if settings.RECOVERY_EMAIL_PROVIDER == "gmail":
-            gmail.send(payload["to"][0], payload["subject"], payload["text"], payload["html"])
-            return
+            return gmail.send(address, subject, text, html)
         if settings.RECOVERY_EMAIL_PROVIDER != "resend":
-            logger.error("Unknown password recovery mail provider.")
-            return
+            return False
+        payload = {"from": settings.DEFAULT_FROM_EMAIL, "to": [address],
+                   "subject": subject, "text": text, "html": html}
         request = Request(
             "https://api.resend.com/emails", data=json.dumps(payload).encode(),
             headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}",
@@ -49,10 +51,19 @@ def _deliver(payload):
         )
         with urlopen(request, timeout=10) as response:
             if not 200 <= response.status < 300:
-                logger.error("Password recovery email was rejected.")
+                logger.error("Email was rejected.")
+                return False
+            return True
     except Exception:
         # Never log message content, provider response bodies or recipient addresses.
-        logger.error("Password recovery email delivery failed. Check sender and provider settings.")
+        logger.error("Email delivery failed. Check sender and provider settings.")
+        return False
+
+
+@sensitive_variables()
+def _deliver(payload):
+    try:
+        send_message(**payload)
     finally:
         _slots.release()
 
@@ -74,8 +85,7 @@ def deliver(address, link, code):
         logger.error("Password recovery mail queue full.")
         return
     try:
-        _workers.submit(_deliver, {"from": settings.DEFAULT_FROM_EMAIL, "to": [address],
-                                   "subject": subject, "text": body, "html": html})
+        _workers.submit(_deliver, {"address": address, "subject": subject, "text": body, "html": html})
     except RuntimeError:
         _slots.release()
         logger.error("Recovery mail worker is shutting down.")

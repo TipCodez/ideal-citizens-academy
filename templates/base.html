@@ -48,6 +48,12 @@
         Portal access
       </a>
       {% endif %}
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'parent' or request.user.role == 'student' %}
+      <a href="{% url 'notifications:board' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'notifications' %}active{% endif %}">
+        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-12 5h8"/></svg>
+        Notice board
+      </a>
+      {% endif %}
       {% if department_links %}
       <p class="ica-nav-group-label">Departments</p>
       {% for slug, link in department_links %}

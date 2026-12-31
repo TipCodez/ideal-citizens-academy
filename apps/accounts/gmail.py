@@ -1,4 +1,4 @@
-"""Send password recovery emails through one school-authorized Gmail mailbox."""
+"""Send individual messages through one school-authorized Gmail mailbox."""
 import base64
 import logging
 from email.message import EmailMessage
@@ -46,8 +46,8 @@ def _session():
 @sensitive_variables()
 def send(address, subject, text, html):
     if not configured():
-        logger.error("Missing Gmail recovery mail configuration.")
-        return
+        logger.error("Missing Gmail mail configuration.")
+        return False
     validate_email(address)
     message = EmailMessage(policy=SMTP)
     message["From"] = formataddr((settings.BRAND["name"], settings.GMAIL_SENDER_EMAIL))
@@ -64,10 +64,12 @@ def send(address, subject, text, html):
         )
     except RefreshError:
         logger.error("Gmail authorization failed. Check the OAuth client and reauthorize the school sender.")
-        return
+        return False
     except (TransportError, RequestException):
-        logger.error("Gmail transport failed. Check connectivity before requesting another reset.")
-        return
+        logger.error("Gmail transport failed. Check connectivity.")
+        return False
     if not 200 <= response.status_code < 300:
-        logger.error("Gmail rejected recovery mail (HTTP %s). Check API access and sending limits.",
+        logger.error("Gmail rejected mail (HTTP %s). Check API access and sending limits.",
                      response.status_code)
+        return False
+    return True

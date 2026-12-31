@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><body style="font:16px/1.6 Arial,sans-serif;color:#142f45;margin:24px">
+  <main style="margin:auto;max-width:600px;overflow-wrap:anywhere">
+    <strong style="color:#115e98">{{ school }}</strong>
+    <h1 style="font-size:22px">{{ title }}</h1>
+    {{ body|linebreaks }}
+    {% if link %}<p><a href="{{ link }}" style="display:inline-block;background:#104b79;color:white;padding:12px 20px;border-radius:8px">Open school portal</a></p>{% endif %}
+    <p style="font-size:14px;color:#475569">Questions? Contact the school office. Never share passwords or verification codes.</p>
+  </main>
+</body></html>
