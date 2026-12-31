@@ -104,6 +104,8 @@ class RoleSeparatedDashboardTests(TestCase):
             with self.subTest(name=name):
                 response = self.client.get(reverse("dashboard:" + name))
                 self.assertContains(response, "Check access")
+                self.assertNotContains(response, "Switch account")
+                self.assertNotContains(response, reverse("audit:audit_list"))
                 self.assertNotContains(response, self.assigned_student.index_number)
                 self.assertNotContains(response, self.other_student.full_name)
                 self.assertNotContains(response, 'href="/my/fees/"')
@@ -124,6 +126,29 @@ class RoleSeparatedDashboardTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context["learner"], self.assigned_student)
                 self.assertNotContains(response, self.other_student.full_name)
+
+    def test_student_has_no_audit_history_and_signs_out_before_changing_accounts(self):
+        self._login_student()
+        audit_url = reverse("audit:audit_list")
+        security = self.client.get(reverse("dashboard:security"))
+        self.assertNotIn("history", security.context)
+        self.assertNotContains(security, "Recent sign-ins and sign-outs")
+        self.assertContains(security, "Sign out other devices")
+        for page in [security, self.client.get("/"), self.client.get(reverse("dashboard:more"))]:
+            self.assertNotContains(page, audit_url)
+            self.assertNotContains(page, "Switch account")
+            self.assertContains(page, reverse("accounts:logout"))
+        self.assertEqual(self.client.get(audit_url).status_code, 403)
+        login = reverse("accounts:login")
+        self.assertRedirects(self.client.get(login), "/")
+        self.assertRedirects(self.client.post(login, {
+            "username": self.teacher.username, "password": "test-password",
+        }), "/")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+        self.assertRedirects(self.client.post(reverse("accounts:logout")), login)
+        self.assertTrue(AuditLog.objects.filter(actor=self.user, action="logout").exists())
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(audit_url), "Audit Trail")
 
     def test_access_recheck_rejects_unsafe_matches_and_stale_form_writes(self):
         user = User.objects.create_user("ICA-001", first_name="Assigned", last_name="Learner",

@@ -109,5 +109,4 @@ def settings_page(request):
     return render(request, "dashboard/security.html", {
         "learner": learner, "access_pending": not learner,
         "password": password, "sessions": sessions, "preferences": preferences,
-        "history": user.audit_actions.filter(action__in=["login", "logout"])[:10],
     })

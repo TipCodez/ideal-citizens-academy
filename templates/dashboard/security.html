@@ -31,11 +31,6 @@
       {% endfor %}
       <button class="ica-btn ica-btn-primary">Save preferences</button>
     </form>
-    <section class="ica-card p-5">
-      <h2 class="font-semibold text-lg">Recent sign-ins and sign-outs</h2>
-      {% for record in history %}<p class="py-3 border-b">{{ record.get_action_display }} · {{ record.created_at|date:"j M Y, H:i T" }}</p>
-      {% empty %}<p class="mt-3">No recent activity.</p>{% endfor %}
-    </section>
   </div>
 </div>
 {% endblock %}

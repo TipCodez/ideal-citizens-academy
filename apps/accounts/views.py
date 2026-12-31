@@ -19,10 +19,12 @@ from .provisioning import reconcile_login
 class BrandedLoginView(LoginView):
     template_name = "accounts/login.html"
     authentication_form = BrandedAuthenticationForm
-    # Keep the sign-in form available when a browser already has a session.
-    # This lets staff explicitly switch from an administrator account to a
-    # teacher account without first having to discover the sign-out action.
-    redirect_authenticated_user = False
+
+    def dispatch(self, request, *args, **kwargs):
+        # Students sign out first. Staff can still use the existing sign-in form.
+        if request.user.is_authenticated and request.user.role == "student":
+            return redirect("dashboard:home")
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         reconcile_login(form.get_user())

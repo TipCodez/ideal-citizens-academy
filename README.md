@@ -244,7 +244,7 @@ It defaults to the Render service URL when `RENDER_EXTERNAL_HOSTNAME` is set.
   Replying assigns the request. Resolving it does not edit official records or
   revoke a lost card; staff must complete those actions separately.
 - **More → Account & security:** students can change passwords, sign out
-  other devices, review recent sign-ins and choose optional email and portal
+  other devices and choose optional email and portal
   alerts. School notices remain available in the portal. Student preferences
   do not change guardian delivery, password recovery or security messages.
 

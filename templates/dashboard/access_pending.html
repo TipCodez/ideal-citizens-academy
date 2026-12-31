@@ -2,11 +2,8 @@
   <h2 class="font-display text-lg font-semibold" id="access-title">Connect your learner record</h2>
   <p>You're signed in as <strong>{{ request.user.username }}</strong>. We couldn't verify an active student record for this login.</p>
   <p class="text-sm leading-6 text-slate-700">Use the login your school issued. If this is the right account, select <strong>Check access</strong>. If your classes, results and fees still don't appear, give the school office your username and admission number. Never share your password.</p>
-  <div class="flex flex-wrap gap-3">
-    <form method="post" action="{% url 'dashboard:check_access' %}">
-      {% csrf_token %}
-      <button class="ica-btn ica-btn-primary min-h-[44px]">Check access</button>
-    </form>
-    <a class="ica-btn ica-btn-ghost min-h-[44px]" href="{% url 'accounts:login' %}">Switch account</a>
-  </div>
+  <form method="post" action="{% url 'dashboard:check_access' %}">
+    {% csrf_token %}
+    <button class="ica-btn ica-btn-primary min-h-[44px]">Check access</button>
+  </form>
 </section>
