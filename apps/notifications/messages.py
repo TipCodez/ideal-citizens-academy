@@ -96,5 +96,5 @@ def message_for(item):
     else:
         return
     if record.published_at and record.published_at.isoformat() == item.version:
-        path = home if item.email == student_email(student) else detail
+        path = reverse("dashboard:results") if item.email == student_email(student) else detail
         return (f"{title} now available", "Sign in to your school portal to view the published results.", path)

@@ -15,9 +15,10 @@ class EnrollmentInline(admin.TabularInline):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ("admission_number", "full_name", "school", "campus", "status")
+    list_display = ("admission_number", "index_number", "full_name", "school", "campus", "status")
+    readonly_fields = ("index_number",)
     list_filter = ("school", "campus", "status", "gender")
-    search_fields = ("admission_number", "first_name", "middle_name", "last_name")
+    search_fields = ("index_number", "admission_number", "first_name", "middle_name", "last_name")
     inlines = [GuardianInline, EnrollmentInline]
 
 

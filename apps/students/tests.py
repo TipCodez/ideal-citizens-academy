@@ -1,7 +1,11 @@
 import datetime
+from importlib import import_module
+from types import SimpleNamespace
 
 from django.core import mail
+from django.apps import apps
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -101,6 +105,30 @@ class StudentSecurityAndEnrollmentTests(TestCase):
             enrolled_on=datetime.date(2026, 9, 1),
         )
         self.assertEqual(self.class_a.enrolled_count, 1)
+
+
+class IndexBackfillTests(TestCase):
+    def test_existing_learners_in_order_shared_prefix_and_next_serial(self):
+        migration = import_module("apps.students.migrations.0005_indexsequence_student_index_number_emailchange_and_more")
+        pupils = []
+        for number, code in enumerate(["ICA", "ICA-B"]):
+            school = School.objects.create(name=code, code=code)
+            campus = Campus.objects.create(school=school, name="Main", code="MAIN")
+            pupils.append(Student(
+                school=school, campus=campus, admission_number=f"old-{number}",
+                first_name="Test", last_name="Pupil", date_of_birth="2016-01-01",
+                gender="female", admission_date=f"2026-01-0{2-number}",
+            ))
+        Student.objects.bulk_create(pupils)
+        for _ in range(2):
+            migration.backfill(apps, SimpleNamespace(connection=connection))
+        self.assertEqual(list(Student.objects.order_by("pk").values_list("index_number", flat=True)),
+                         ["ICA000226", "ICA000126"])
+        new = Student.objects.create(
+            school=school, campus=campus, admission_number="new", first_name="Test", last_name="New",
+            date_of_birth="2016-01-01", gender="female", admission_date="2026-03-01",
+        )
+        self.assertEqual(new.index_number, "ICA000326")
 
 
 class GuardianIntakeTests(TestCase):

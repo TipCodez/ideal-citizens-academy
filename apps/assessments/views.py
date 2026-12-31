@@ -17,6 +17,7 @@ from apps.students.models import Enrollment
 
 from .forms import AssessmentForm, ReportBatchForm, ReportCommentForm
 from .models import Assessment, AssessmentScore, ReportCard
+from .positions import class_position
 from .services import generate_report_cards
 
 
@@ -373,6 +374,7 @@ def report_detail(request, pk):
     results = report.subject_results.select_related("subject")
     return render(request, "assessments/report_detail.html", {
         "report": report,
+        "position": class_position(report),
         "results": results,
         "can_edit": _can_prepare_report(request, report) and report.status == ReportCard.Status.DRAFT,
         "can_publish": (request.user.is_superuser or request.user.role in ASSESSMENT_MANAGERS)
@@ -416,7 +418,7 @@ def report_publish(request, pk):
         report.save(update_fields=["status", "published_by", "published_at", "updated_at"])
         log_action(request.user, "approve", report, f"Published report card for {report.student.full_name}.")
         notify_family("report", report, report.student_id)
-        messages.success(request, "Report card was published to authorised guardians.")
+        messages.success(request, "Report card published to the student and authorised guardians.")
     return redirect("assessments:report_detail", pk=report.pk)
 
 

@@ -1,0 +1,21 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}My timetable{% endblock %}
+{% block page_title %}My timetable{% endblock %}
+{% block study %}
+<div class="flex gap-3 items-center justify-between flex-wrap">
+  <h2 class="text-lg font-semibold">Today · {{ today|date:"l, j F" }}</h2>
+  {% if lessons %}<a href="{% url 'dashboard:timetable_pdf' %}" class="ica-btn ica-btn-ghost">Download weekly PDF</a>{% endif %}
+</div>
+{% include "dashboard/day.html" %}
+<section class="ica-card p-5">
+  <h2 class="font-semibold text-lg">Weekly timetable</h2>
+  {% for lesson in lessons %}
+    {% ifchanged lesson.weekday %}<h3 class="text-blue-900 font-semibold mt-5">{{ lesson.get_weekday_display }}</h3>{% endifchanged %}
+    {% if lesson.gap %}<p class="py-2 text-sm text-slate-600">Free period · {{ lesson.gap|time:"H:i" }} – {{ lesson.start_time|time:"H:i" }}</p>{% endif %}
+    <div class="flex flex-wrap gap-3 justify-between py-3 border-b">
+      <span class="tabular-nums">{{ lesson.start_time|time:"H:i" }} – {{ lesson.end_time|time:"H:i" }}</span>
+      <strong>{{ lesson.subject.name }}</strong><span>{{ lesson.teacher }} · {{ lesson.room|default:"Room to be confirmed" }}</span>
+    </div>
+  {% empty %}<p class="mt-3">No lessons scheduled for the active term.</p>{% endfor %}
+</section>
+{% endblock %}

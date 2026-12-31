@@ -2,6 +2,7 @@ Django~=5.2
 google-auth[requests]>=2.38,<3
 google-auth-oauthlib>=1.2.2,<2
 Pillow>=10.0
+reportlab>=4.2,<5
 dj-database-url>=2.2
 gunicorn>=22.0
 psycopg[binary]>=3.2

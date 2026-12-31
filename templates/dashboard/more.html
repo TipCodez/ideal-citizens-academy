@@ -1,0 +1,12 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}More{% endblock %}
+{% block page_title %}More{% endblock %}
+{% block study %}
+<nav class="grid gap-4 sm:grid-cols-2" aria-label="Student services">
+  <a class="ica-study-link" href="{% url 'dashboard:personal' %}">Personal data<span>Profile picture, contact details and email</span></a>
+  <a class="ica-study-link" href="{% url 'dashboard:alerts' %}">Notifications<span>Updates from your school</span></a>
+  <a class="ica-study-link" href="{% url 'notifications:board' %}">Notice board<span>Announcements and school events</span></a>
+  <a class="ica-study-link" href="{% url 'dashboard:calendar' %}">Calendar<span>Upcoming dates and deadlines</span></a>
+</nav>
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="ica-btn ica-btn-ghost">Sign out</button></form>
+{% endblock %}

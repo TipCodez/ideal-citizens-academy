@@ -1,0 +1,12 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Academic calendar{% endblock %}
+{% block page_title %}Academic calendar{% endblock %}
+{% block study %}
+<section class="ica-card p-5">
+  <h2 class="text-lg font-semibold">Today and upcoming</h2>
+  {% for entry in upcoming %}{% include "dashboard/date_row.html" %}{% empty %}<p class="mt-4">No upcoming dates.</p>{% endfor %}
+</section>
+{% if past %}<details class="ica-card p-5"><summary class="font-semibold py-3 cursor-pointer">Past dates</summary>
+  {% for entry in past %}{% include "dashboard/date_row.html" %}{% endfor %}
+</details>{% endif %}
+{% endblock %}

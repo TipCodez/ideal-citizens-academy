@@ -7,7 +7,7 @@
 <div class="space-y-5">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-fade-up">
     <form method="get" class="flex flex-1 max-w-2xl gap-2">
-      <input class="ica-input" name="q" value="{{ query }}" placeholder="Search by name or admission number">
+      <input class="ica-input" name="q" value="{{ query }}" aria-label="Search students" placeholder="Name, index or admission number">
       <select class="ica-input max-w-44" name="status">
         <option value="">All statuses</option>
         {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -36,7 +36,7 @@
         {% for student in students %}
         <tr>
           <td><a class="font-semibold hover:underline" style="color:#092A48" href="{% url 'students:student_detail' student.pk %}">{{ student.full_name }}</a></td>
-          <td>{{ student.admission_number }}</td>
+          <td>{{ student.admission_number }}{% if student.index_number %}<span class="block text-xs text-slate-600">Index: {{ student.index_number }}</span>{% endif %}</td>
           <td>{{ student.campus.name }}</td>
           <td>{% with enrolment=student.current_enrollment %}{% if enrolment %}{{ enrolment.classroom.name }}{% else %}<span class="text-slate-400">Not enrolled</span>{% endif %}{% endwith %}</td>
           <td><span class="ica-badge {% if student.status == 'active' %}ica-badge-success{% else %}ica-badge-neutral{% endif %}">{{ student.get_status_display }}</span></td>

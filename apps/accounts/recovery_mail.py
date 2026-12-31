@@ -78,6 +78,12 @@ def deliver(address, link, code):
         "Never share this link or code. If you didn't request a reset, ignore this email."
     )
     html = render_to_string("accounts/recovery_email.html", {"link": link, "code": code})
+    queue_private(address, subject, body, html)
+
+
+@sensitive_variables()
+def queue_private(address, subject, body, html):
+    """Short-lived secrets must never be persisted in the school delivery queue."""
     if settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend":
         send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [address], html_message=html)
         return

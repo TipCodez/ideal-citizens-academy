@@ -1,0 +1,24 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Exam timetable{% endblock %}
+{% block page_title %}Exam timetable{% endblock %}
+{% block study %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h2 class="font-semibold text-lg">Upcoming examinations</h2>
+  {% if exams %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:exams_pdf' %}">Download exam PDF</a>{% endif %}
+</div>
+{% for exam in exams %}
+  <article class="ica-card p-5 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h3 class="font-semibold text-lg">{{ exam.subject.name }} · {{ exam.title }}</h3>
+      <span class="ica-badge ica-badge-info">{% if exam.starts <= now %}In progress{% elif not exam.days %}Today{% else %}In {{ exam.days }} day{{ exam.days|pluralize }}{% endif %}</span>
+    </div>
+    <p>{{ exam.starts|date:"l, j M Y · H:i" }} – {{ exam.ends|date:"H:i" }} · {{ exam.minutes }} minutes</p>
+    <p>{{ exam.venue }} · {{ exam.classroom.name }} · {{ exam.term }}</p>
+    {% if exam.instructions %}<p class="bg-sky-50 rounded-lg p-4">{{ exam.instructions|linebreaksbr }}</p>{% endif %}
+    {% if exam.seat %}<p>Assigned seat: <strong>{{ exam.seat }}</strong></p>{% endif %}
+  </article>
+{% empty %}<p>No upcoming exams have been published.</p>{% endfor %}
+{% if previous %}<details class="ica-card p-5"><summary class="cursor-pointer py-3 font-semibold">Previous exams</summary>
+  {% for exam in previous %}<p class="py-3">{{ exam.starts|date:"j M Y" }} · {{ exam.subject.name }} · {{ exam.title }}</p>{% endfor %}
+</details>{% endif %}
+{% endblock %}

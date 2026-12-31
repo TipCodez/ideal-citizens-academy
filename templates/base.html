@@ -37,7 +37,7 @@
 
     <nav class="ica-sidebar-scroll flex-1 overflow-y-auto pb-6">
       <p class="ica-nav-group-label">Overview</p>
-      <a href="{% url 'dashboard:home' %}" class="ica-nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}">
+      <a href="{% url 'dashboard:home' %}" class="ica-nav-link {% if request.resolver_match.view_name == 'dashboard:home' %}active{% endif %}">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4a1 1 0 001-1v-4a1 1 0 011-1h0a1 1 0 011 1v4a1 1 0 001 1h4a1 1 0 001-1V10"/></svg>
         Dashboard
       </a>
@@ -53,6 +53,34 @@
         <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-12 5h8"/></svg>
         Notice board
       </a>
+      {% endif %}
+      {% if request.user.role == 'student' %}
+      <a href="{% url 'dashboard:personal' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'personal' %}active{% endif %}" {% if request.resolver_match.url_name == 'personal' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M4 21a8 7 0 0 1 16 0"/></svg>
+        Personal data
+      </a>
+      <a href="{% url 'dashboard:statement' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'statement' %}active{% endif %}" {% if request.resolver_match.url_name == 'statement' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h5"/></svg>
+        Fee statement
+      </a>
+      <a href="{% url 'dashboard:results' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'results' %}active{% endif %}" {% if request.resolver_match.url_name == 'results' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h4M13 15l2 2 3-4"/></svg>
+        Results
+      </a>
+      {% endif %}
+      {% if request.user.is_superuser or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' %}
+      <a class="ica-nav-link" href="{% url 'dashboard:schedule' %}"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-12 5h8"/></svg>Exam &amp; calendar dates</a>
+      {% endif %}
+      {% if request.user.role == 'student' %}
+      <p class="ica-nav-group-label">Academics</p>
+      <a href="{% url 'dashboard:academics' %}" class="ica-nav-link">Academic overview</a>
+      <a href="{% url 'dashboard:timetable' %}" class="ica-nav-link">My timetable</a>
+      <a href="{% url 'dashboard:homework' %}" class="ica-nav-link">Homework</a>
+      <a href="{% url 'dashboard:attendance' %}" class="ica-nav-link">My attendance</a>
+      <a href="{% url 'dashboard:calendar' %}" class="ica-nav-link">Academic calendar</a>
+      <a href="{% url 'dashboard:exams' %}" class="ica-nav-link">Exam timetable</a>
+      <a href="{% url 'dashboard:progress' %}" class="ica-nav-link">My progress</a>
+      <a href="{% url 'dashboard:alerts' %}" class="ica-nav-link">Notifications</a>
       {% endif %}
       {% if department_links %}
       <p class="ica-nav-group-label">Departments</p>
@@ -207,13 +235,19 @@
           <p class="text-xs text-slate-500">{% block page_subtitle %}Welcome back to ICA-SMS{% endblock %}</p>
         </div>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 sm:gap-4">
+        {% if request.user.role == "student" %}
+        <a class="relative grid place-items-center h-11 w-11 shrink-0 rounded-full text-blue-900 hover:bg-sky-50" href="{% url 'dashboard:alerts' %}" aria-label="Notifications{% if unread %}, {{ unread }} unread{% endif %}">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20q2 3 4 0"/></svg>
+          {% if unread %}<span class="absolute right-0 top-0 rounded-full bg-blue-800 px-1 text-xs text-white">{{ unread }}</span>{% endif %}
+        </a>
+        {% endif %}
         <div class="hidden sm:flex flex-col text-right">
           <span class="text-sm font-semibold">{{ request.user.get_full_name|default:request.user.username }}</span>
           <span class="text-[11px] text-slate-500">{{ request.user.role_label|default:"" }}</span>
         </div>
         <a href="{% url 'accounts:profile' %}" class="w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center font-display font-semibold text-white" aria-label="Open my profile" style="background: linear-gradient(135deg, #1768B3, #092A48)">
-          {{ request.user.initials|default:"?" }}
+          {% if learner.has_portrait %}<img class="rounded-full object-cover w-full h-full" src="{% url 'dashboard:photo' %}" width="44" height="44" alt="">{% else %}{{ request.user.initials|default:"?" }}{% endif %}
         </a>
       </div>
     </header>
@@ -249,22 +283,22 @@
     </a>
     <a href="{% url 'academics:homework_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12h8M8 16h6"/></svg>Homework</a>
     <a href="{% url 'assessments:assessment_list' %}" class="flex flex-col items-center justify-center gap-1 px-3 py-1 min-h-[44px] text-[10px] text-slate-500"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h4M14 15l1.5 1.5L19 13"/></svg>Results</a>
-    {% elif student_portal and learner %}
-      <a href="#homework" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
-        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 12h8M8 16h6"/></svg>
-        Homework
+    {% elif request.user.role == 'student' %}
+      <a href="{% url 'dashboard:academics' %}" class="flex flex-col items-center justify-center gap-1 min-h-[44px] text-xs text-slate-600" {% if request.resolver_match.url_name == 'academics' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5zM6 11v6l6 3 6-3v-6"/></svg>
+        Academics
       </a>
-      <a href="#timetable" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
-        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 2v4M16 2v4M3 9h18"/></svg>
-        Timetable
-      </a>
-      <a href="#results" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
-        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h4M14 15l1.5 1.5L19 13"/></svg>
+      <a href="{% url 'dashboard:results' %}" class="flex flex-col items-center justify-center gap-1 min-h-[44px] text-xs text-slate-600" {% if request.resolver_match.url_name == 'results' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h4M13 15l2 2 3-4"/></svg>
         Results
       </a>
-      <a href="#reports" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">
-        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 9h8M8 13h8M8 17h5"/></svg>
-        Reports
+      <a href="{% url 'dashboard:statement' %}" class="flex flex-col items-center justify-center gap-1 min-h-[44px] text-xs text-slate-600" {% if request.resolver_match.url_name == 'statement' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h5"/></svg>
+        Fees
+      </a>
+      <a href="{% url 'dashboard:more' %}" class="flex flex-col items-center justify-center gap-1 min-h-[44px] text-xs text-slate-600" {% if request.resolver_match.url_name == 'more' %}aria-current="page"{% endif %}>
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        More
       </a>
     {% elif department and task_form %}
       <a href="#tasks" class="flex flex-col items-center justify-center gap-1 py-1 min-h-[44px] text-[10px] text-slate-600">

@@ -1,0 +1,39 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}My attendance{% endblock %}
+{% block page_title %}My attendance{% endblock %}
+{% block study %}
+{% include "dashboard/term_filter.html" %}
+<section class="ica-card p-5">
+  <h2 class="text-xl font-semibold">Attendance · {{ rate }}</h2>
+  <p class="text-sm mt-2 text-slate-600">Late arrivals count as attended. Excused and unmarked days are excluded.</p>
+  <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4 mt-4">
+    {% for label, count in counts %}<div><dt class="text-sm text-slate-600">{{ label }}</dt><dd class="text-xl font-semibold">{{ count }}</dd></div>{% endfor %}
+  </dl>
+</section>
+{% for group in months %}
+<section class="ica-card p-4 sm:p-6">
+  <h2 class="font-semibold text-lg">{{ group.month|date:"F Y" }}</h2>
+  <div class="grid gap-5 lg:grid-cols-2 mt-4">
+    <div>
+      <div class="grid grid-cols-7 gap-1 text-center text-sm" aria-hidden="true">
+        <strong>Mo</strong><strong>Tu</strong><strong>We</strong><strong>Th</strong><strong>Fr</strong><strong>Sa</strong><strong>Su</strong>
+        {% for week in group.weeks %}{% for cell in week %}
+          <div class="py-2 rounded-md {% if cell.1.status == 'absent' %}bg-red-50 text-red-900{% elif cell.1.status == 'present' %}bg-emerald-50 text-emerald-900{% elif cell.1 %}bg-amber-50 text-amber-900{% else %}text-slate-500{% endif %}">
+            {{ cell.0 }}<strong class="block">{{ cell.1.get_status_display|first }}</strong>
+          </div>
+        {% endfor %}{% endfor %}
+      </div>
+      <p class="text-xs text-slate-600 mt-3">P Present · L Late · A Absent · E Excused</p>
+    </div>
+    <ul class="divide-y">
+      {% for mark in group.records %}
+        <li class="flex flex-wrap gap-2 justify-between py-2">
+          <span>{{ mark.session.date|date:"D j M" }}</span>
+          <strong>{{ mark.get_status_display }}{% if mark.arrival_time %} · {{ mark.arrival_time|time:"H:i" }}{% endif %}</strong>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% empty %}<p>No confirmed attendance marks for this period.</p>{% endfor %}
+{% endblock %}

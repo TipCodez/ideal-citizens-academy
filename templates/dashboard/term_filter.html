@@ -1,0 +1,10 @@
+<form class="flex flex-wrap gap-3 items-end" method="get">
+  <div class="min-w-0 flex-1">
+    <label class="ica-label" for="term">Academic year and term</label>
+    <select class="ica-input" name="term" id="term">
+      <option value="">All terms</option>
+      {% for term in terms %}<option value="{{ term.pk }}" {% if term.pk == selected.pk %}selected{% endif %}>{{ term }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="ica-btn ica-btn-primary min-h-[44px]">Filter</button>
+</form>

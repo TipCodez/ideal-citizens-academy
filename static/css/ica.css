@@ -521,8 +521,22 @@ select.ica-input { appearance: none; background-image: url("data:image/svg+xml;u
   .ica-auth-card { padding: 32px 20px; }
 }
 
+.ica-bottom-nav > a[aria-current="page"] { color: var(--navy, #092A48); font-weight: 700; }
+.ica-bottom-nav:has(a[href*="/my/academics/"]) > a { font-size: .75rem; padding-inline: 0 !important; }
+.ica-bottom-nav a[href*="/my/academics/"] { flex: 1.4; }
+.ica-study { overflow-wrap: anywhere; }
+.ica-study .ica-btn, .ica-study button { min-height: 44px; cursor: pointer; }
+.ica-study-link {
+  background: white; color: var(--navy, #092A48); padding: 1.25rem; font-weight: 600;
+  border: 1px solid #dbe5ee; border-radius: 1rem; transition: border-color .15s;
+}
+.ica-study-link span { display: block; margin-top: .5rem; font-size: .9rem; color: #475569; font-weight: 400; }
+.ica-study-link:hover { border-color: #1768B3; }
+.ica-study :focus-visible { outline: 3px solid #1768B3; outline-offset: 2px; }
+.ica-study progress { accent-color: #1768B3; }
+.ica-study .errorlist { color: #991b1b; }
 @media (max-width: 360px) {
-  .ica-bottom-nav > a { font-size: 9px !important; }
+  .ica-bottom-nav:not(:has(a[href*="/my/academics/"])) > a { font-size: 9px !important; }
 }
 
 .ica-fab-overlay {

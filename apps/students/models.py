@@ -1,9 +1,14 @@
 import uuid
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 from apps.organisations.models import TimeStampedModel
+
+
+class IndexSequence(models.Model):
+    series = models.CharField(max_length=12, primary_key=True)
+    last_serial = models.PositiveIntegerField(default=0)
 
 
 class Student(TimeStampedModel):
@@ -27,6 +32,7 @@ class Student(TimeStampedModel):
     school = models.ForeignKey("organisations.School", on_delete=models.PROTECT, related_name="students")
     campus = models.ForeignKey("organisations.Campus", on_delete=models.PROTECT, related_name="students")
     admission_number = models.CharField(max_length=30)
+    index_number = models.CharField(max_length=9, unique=True, null=True, editable=False)
     first_name = models.CharField(max_length=80)
     middle_name = models.CharField(max_length=80, blank=True)
     last_name = models.CharField(max_length=80)
@@ -52,6 +58,23 @@ class Student(TimeStampedModel):
     def __str__(self):
         return f"{self.full_name} ({self.admission_number})"
 
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        from .indexing import allocate_index
+
+        fields = kwargs.get("update_fields")
+        if self._state.adding:
+            self.index_number = None
+        elif fields is None or "status" in fields or "index_number" in fields:
+            self.index_number = Student.objects.select_for_update().values_list(
+                "index_number", flat=True
+            ).get(pk=self.pk)
+        if not self.index_number and self.status == self.Status.ACTIVE and (fields is None or "status" in fields):
+            self.index_number = allocate_index(self, IndexSequence)
+            if fields is not None:
+                kwargs["update_fields"] = set(fields) | {"index_number"}
+        super().save(*args, **kwargs)
+
     @property
     def full_name(self):
         return " ".join(part for part in [self.first_name, self.middle_name, self.last_name] if part)
@@ -68,6 +91,22 @@ class Student(TimeStampedModel):
             or (self.user.campus_id and self.user.campus_id != self.campus_id)
         ):
             raise ValidationError("The portal account must be a student at the same school and campus.")
+
+
+class StudentPortrait(models.Model):
+    """A small, private, re-encoded profile picture independent of public media storage."""
+    student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name="portrait")
+    image = models.BinaryField()
+
+
+class EmailChange(models.Model):
+    account = models.OneToOneField("accounts.User", on_delete=models.CASCADE)
+    address = models.EmailField()
+    digest = models.CharField(max_length=64)
+    requested_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    window_start = models.DateTimeField()
+    sent = models.PositiveSmallIntegerField(default=0)
 
 
 class Guardian(TimeStampedModel):
@@ -158,6 +197,18 @@ class Enrollment(TimeStampedModel):
             models.UniqueConstraint(fields=["student", "academic_year"], name="one_enrollment_per_student_year"),
         ]
         indexes = [models.Index(fields=["classroom", "status"])]
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.status == self.Status.ACTIVE and not self.student.index_number:
+            from .indexing import allocate_index
+
+            student = Student.objects.select_for_update().get(pk=self.student_id)
+            if not student.index_number:
+                student.index_number = allocate_index(student, IndexSequence)
+                Student.objects.filter(pk=student.pk).update(index_number=student.index_number)
+            self.student.index_number = student.index_number
 
     def __str__(self):
         return f"{self.student.full_name} - {self.classroom.name} ({self.academic_year.name})"

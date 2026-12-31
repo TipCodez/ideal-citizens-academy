@@ -1,0 +1,48 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}My progress{% endblock %}
+{% block page_title %}My progress{% endblock %}
+{% block study %}
+<section class="ica-card p-5 space-y-4">
+  <h2 class="font-semibold text-lg">Term averages and class positions</h2>
+  {% for card in cards %}
+    <div>
+      <div class="flex flex-wrap justify-between gap-2">
+        <strong>{{ card.term }}</strong><span>{{ card.classroom.name }} · Position {{ card.position|default:"pending" }}</span>
+      </div>
+      {% if card.overall_average != None %}
+        <div class="flex items-center gap-3 mt-2">
+          <progress class="min-w-0 flex-1" value="{{ card.overall_average|floatformat:'2u' }}" max="100" aria-label="{{ card.term }} average"></progress>
+          <strong>{{ card.overall_average }}%</strong>
+        </div>
+      {% endif %}
+      <details><summary class="cursor-pointer py-3 text-blue-800">Subject results and feedback</summary>
+        {% for r in card.subject_results.all %}<p class="py-2">{{ r.subject.name }} · {{ r.average_percentage }}% · {{ r.grade }} {{ r.remark }}</p>{% endfor %}
+        {% if card.teacher_comment %}<p>Teacher: {{ card.teacher_comment }}</p>{% endif %}
+        {% if card.headteacher_comment %}<p>Headteacher: {{ card.headteacher_comment }}</p>{% endif %}
+        <a class="ica-btn ica-btn-ghost mt-3" href="{% url 'dashboard:report_pdf' card.pk %}">Download report PDF</a>
+      </details>
+    </div>
+  {% empty %}<p>Progress will appear when your first term report is published.</p>{% endfor %}
+</section>
+{% if changes %}
+<section class="ica-card p-5 space-y-3">
+  <h2 class="font-semibold text-lg">Subject comparison</h2>
+  <p class="text-sm text-slate-600">{{ cards.0.term }}{% if cards.1 %} compared with {{ cards.1.term }}. Changes are in percentage points.{% else %} · One published term so far.{% endif %}</p>
+  {% for row in changes %}
+    <div class="flex flex-wrap justify-between gap-3 pt-3 border-t">
+      <div><strong>{{ row.result.subject.name }}</strong>{% if forloop.first %}<p class="text-sm text-emerald-800">Highest average</p>{% elif forloop.last %}<p class="text-sm text-blue-900">Review next</p>{% endif %}</div>
+      <div>{% if row.previous != None %}{{ row.previous }}% → {% endif %}<strong>{{ row.result.average_percentage }}%</strong>
+        {% if row.delta != None %}<p class="text-sm text-slate-600">{% if row.delta > 0 %}+{% endif %}{{ row.delta }} points</p>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% for scale in scales %}
+<details class="ica-card p-5">
+  <summary class="py-3 cursor-pointer font-semibold">Grade guide · {{ scale.name }}</summary>
+  <p class="text-sm text-slate-600">Current boundaries. Published grades reflect the scale used when results were prepared.</p>
+  {% for boundary in scale.boundaries.all %}<p class="py-2">{{ boundary.grade }} · {{ boundary.min_score }}–{{ boundary.max_score }}% · {{ boundary.remark }}</p>{% endfor %}
+</details>
+{% endfor %}
+{% endblock %}

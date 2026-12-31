@@ -1,0 +1,23 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block study %}
+<div class="flex flex-wrap gap-3 items-center">
+  <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:alerts' %}">Recent</a>
+  <a class="ica-btn ica-btn-ghost" href="?filter=unread">Unread ({{ unread }})</a>
+  {% if unread %}<form method="post">{% csrf_token %}<input type="hidden" name="key" value="all"><button class="ica-btn ica-btn-primary">Mark all as read</button></form>{% endif %}
+</div>
+<div class="ica-card divide-y">
+  {% for row in page %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="key" value="{{ row.key }}">
+      <button class="block w-full text-left hover:bg-sky-50 p-5">
+        {% if not row.read %}<span class="ica-badge ica-badge-info mr-2">New</span>{% endif %}
+        <span class="font-semibold">{{ row.title }}</span>
+        <span class="block mt-1 text-sm text-slate-600">{{ row.when|date:"j M Y, H:i" }} · Open</span>
+      </button>
+    </form>
+  {% empty %}<p class="p-5">No notifications here.</p>{% endfor %}
+</div>
+{% include "dashboard/pages.html" %}
+{% endblock %}

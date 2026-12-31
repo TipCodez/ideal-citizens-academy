@@ -1,0 +1,22 @@
+<div class="ica-study grid gap-5 mb-5 lg:grid-cols-2">
+  <section class="ica-card p-5">
+    <h2 class="text-lg font-semibold">Today · {{ today|date:"D, j M" }}</h2>
+    {% include "dashboard/day.html" %}
+    <a class="ica-btn ica-btn-ghost mt-2" href="{% url 'dashboard:timetable' %}">Weekly timetable</a>
+  </section>
+  <section class="ica-card p-5">
+    <h2 class="text-lg font-semibold">Coming up</h2>
+    {% for task in homework|slice:":2" %}
+      <a class="block py-3 border-b text-blue-900" href="{% url 'dashboard:homework' %}#task-{{ task.pk }}">{{ task.title }} · Due {{ task.due_at|date:"D j M, H:i" }}</a>
+    {% endfor %}
+    {% for item in upcoming %}<a class="block py-3 border-b text-blue-900" href="{% if item.kind == 'exam' %}{% url 'dashboard:exams' %}{% else %}{% url 'dashboard:calendar' %}{% endif %}">{{ item.get_kind_display }} · {{ item.title }} · {{ item.starts|date:"j M, H:i" }}</a>{% endfor %}
+    {% for item in events %}<a class="block py-3 border-b text-blue-900" href="{% url 'notifications:detail' item.pk %}">{{ item.title }} · {{ item.event_at|date:"j M, H:i" }}</a>{% endfor %}
+    {% if not upcoming and not homework and not events %}<p class="py-3">No upcoming deadlines or events.</p>{% endif %}
+    <a class="ica-btn ica-btn-ghost mt-3" href="{% url 'dashboard:calendar' %}">Academic calendar</a>
+  </section>
+  {% if notices %}
+    <section class="ica-card p-5 lg:col-span-2"><h2 class="font-semibold">School announcements</h2>
+      {% for item in notices %}<a class="block py-3 text-blue-900" href="{% url 'notifications:detail' item.pk %}">{{ item.title }} · {{ item.published_at|date:"j M" }}</a>{% endfor %}
+    </section>
+  {% endif %}
+</div>

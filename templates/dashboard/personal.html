@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Personal data{% endblock %}
+{% block page_title %}Personal data{% endblock %}
+{% block page_subtitle %}{{ learner.school.name }}{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-5xl gap-5 lg:grid-cols-2 items-start break-words">
+  <section class="ica-card min-w-0 p-5 sm:p-7">
+    {% include "dashboard/portrait.html" %}
+    <h2 class="font-display text-xl font-semibold">{{ learner.full_name }}</h2>
+    <p class="text-slate-600 mt-1">{{ enrollment.classroom.name|default:"No active class" }} · {{ learner.campus.name }}</p>
+    <dl class="mt-5 grid gap-4 sm:grid-cols-2">
+      <div><dt class="text-sm text-slate-600">Index number</dt><dd class="font-semibold tabular-nums">{{ learner.index_number }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Admission number</dt><dd class="font-semibold">{{ learner.admission_number }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Date of birth</dt><dd>{{ learner.date_of_birth|date:"j F Y" }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Gender</dt><dd>{{ learner.get_gender_display }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Admission date</dt><dd>{{ learner.admission_date|date:"j F Y" }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Academic year</dt><dd>{{ enrollment.academic_year.name|default:"Not assigned" }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Username</dt><dd>{{ request.user.username }}</dd></div>
+      <div><dt class="text-sm text-slate-600">Email</dt><dd>{{ request.user.email|default:"Not added" }}</dd></div>
+    </dl>
+    <p class="mt-5 text-sm text-slate-600">Contact the school office to correct official student details.</p>
+  </section>
+  <div class="min-w-0 space-y-5">
+    <form method="post" enctype="multipart/form-data" class="ica-card p-5 sm:p-7 space-y-4">
+      {% csrf_token %}<input type="hidden" name="action" value="contact">
+      <h2 class="font-display text-lg font-semibold">Contact details &amp; photo</h2>
+      {{ contact.non_field_errors }}
+      {% for field in contact %}{% include "partials/field.html" with field=field %}{% endfor %}
+      <button class="ica-btn ica-btn-primary min-h-[44px]">Save changes</button>
+    </form>
+    <section class="ica-card p-5 sm:p-7 space-y-4">
+      <h2 class="font-display text-lg font-semibold">Account email</h2>
+      {% if pending %}
+      <form method="post" class="space-y-4 border-b pb-4">
+        {% csrf_token %}<input type="hidden" name="action" value="verify">
+        <p>Enter the code sent to <strong>{{ pending.address }}</strong>. It expires in 15 minutes.</p>
+        {% include "partials/field.html" with field=verify.code %}
+        <button class="ica-btn ica-btn-primary min-h-[44px]">Verify email</button>
+      </form>
+      {% endif %}
+      <form method="post" class="space-y-4">
+        {% csrf_token %}<input type="hidden" name="action" value="email">
+        <p class="text-sm text-slate-600">Use your own address for sign-in, password recovery and notifications. Your current email stays in use until you verify the new one.</p>
+        {{ email.non_field_errors }}
+        {% for field in email %}{% include "partials/field.html" with field=field %}{% endfor %}
+        <button class="ica-btn ica-btn-ghost min-h-[44px]">Send verification code</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

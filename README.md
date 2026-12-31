@@ -169,6 +169,51 @@ disable that code, but the link still works. Completing either method revokes
 both and requires a fresh sign-in. Without email configuration the form directs
 users to the school office.
 
+### Student portal
+
+The dashboard keeps homework, timetable, recent grades and reports. Students
+can also open **Personal data**, **Fee statement**, **Results** and **Notice board**.
+Only the active learner linked to the signed-in student account is used. The
+fee statement is read-only and excludes void invoices and staff notes.
+
+- **Index:** `ICA000126` means ICA, serial 0001, admission year 2026.
+  The prefix uses the first three A–Z letters in the school code (short
+  codes are padded with X). A shared prefix/year has one counter with up to
+  9,999 serials. Existing admitted or enrolled students are numbered in
+  admission-date order by the migration. Subsequent activation or enrolment
+  assigns a missing index once. Changing class or editing a record does not
+  renumber it. The admission number and login remain unchanged.
+- **Personal data:** students can update phone, address and a private profile
+  photo. The school maintains the official admission photo and identity fields.
+  Email changes require the current password and a six-digit code sent to the
+  new address. The code expires in 15 minutes.
+- **Results:** publish assessments and term reports through the existing
+  academic screens. Class position uses published term averages rounded to
+  two decimals, with competition ranking (1, 1, 3). Position remains pending
+  until every eligible learner has a published report with marks; reopening a
+  report hides positions again.
+
+### Daily learning and academic records
+
+Run `pip install -r requirements.txt` and `python manage.py migrate --noinput`
+before starting the updated service. No new mail credentials are needed.
+
+- **Academics** includes the daily and weekly schedule, timetable PDF,
+  attendance calendars (submitted or locked marks only), homework history,
+  upcoming dates, exams and performance trends. Past due means the deadline
+  passed, not that the student failed to submit.
+- **Exam & calendar dates** is available to administrators, headteachers
+  and academic officers. Save a draft, check the intended class and publish.
+  For optional seat assignments enter one `index, seat` per line. Only the
+  student's own seat appears in the portal and exam PDF. Withdraw before
+  editing. School events published on the notice board also appear in the calendar.
+- **Notifications** shows recent visible records independently of email.
+  Opening an alert marks its current version read. Updated items can alert again.
+- **Results → My progress** compares published reports and subject averages.
+  Download individual term reports in Results. **Fees** provides all-term
+  or term-specific statements and individual receipt PDFs. Downloads check
+  the active learner and source record on each request.
+
 ### School notices and automatic email
 
 Run `python manage.py migrate --noinput` before serving this release (included in

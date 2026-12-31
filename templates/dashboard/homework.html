@@ -1,0 +1,10 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Homework{% endblock %}
+{% block page_title %}Homework{% endblock %}
+{% block study %}
+{% include "dashboard/term_filter.html" %}
+<h2 class="font-semibold text-lg">Upcoming</h2>
+{% for task in upcoming %}{% include "dashboard/task.html" %}{% empty %}<p>No upcoming assignments.</p>{% endfor %}
+<h2 class="font-semibold text-lg">Past and closed</h2>
+{% for task in past %}{% include "dashboard/task.html" %}{% empty %}<p>No past assignments for this period.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,9 @@
+<div class="mb-4 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-900 text-xl font-semibold text-white">
+  {% if learner.has_portrait %}
+    <img src="{% url 'dashboard:photo' %}" alt="{{ learner.full_name }}" class="h-full w-full object-cover" width="80" height="80">
+  {% elif learner.photo %}
+    <img src="{{ learner.photo.url }}" alt="{{ learner.full_name }}" class="h-full w-full object-cover" width="80" height="80">
+  {% else %}
+    {{ learner.first_name|first }}{{ learner.last_name|first }}
+  {% endif %}
+</div>

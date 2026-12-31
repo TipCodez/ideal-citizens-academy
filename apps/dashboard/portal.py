@@ -1,0 +1,118 @@
+from decimal import Decimal
+from functools import partial
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Prefetch
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_GET, require_http_methods
+
+from apps.accounts.models import User
+from apps.assessments.positions import class_position
+from apps.finance.models import Invoice, Payment
+from apps.students.models import EmailChange, StudentPortrait
+
+from .profile import ContactForm, EmailForm, VerifyForm, request_change, send_code, verify_change
+from .student import current_class, linked_students, published_results
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@sensitive_post_parameters("password", "code")
+@transaction.atomic
+def profile(request):
+    post = request.method == "POST"
+    user = request.user
+    if post:
+        user = User.objects.select_for_update().get(pk=user.pk)
+    students = linked_students(user)
+    if post:
+        students = students.select_for_update(of=("self",))
+    learner = get_object_or_404(students)
+    change = EmailChange.objects.filter(account=user).first()
+    action = request.POST.get("action") if post else None
+    contact = ContactForm(request.POST if action == "contact" else None, request.FILES,
+                          initial={"address": learner.address, "phone": user.phone})
+    email = EmailForm(request.POST if action == "email" else None)
+    verify = VerifyForm(request.POST if action == "verify" else None)
+    if action == "contact" and contact.is_valid():
+        contact.save(user, learner)
+        messages.success(request, "Your personal data was updated.")
+        return redirect("dashboard:personal")
+    if action == "email" and email.is_valid():
+        pending = request_change(user, change, email)
+        if pending:
+            transaction.on_commit(partial(send_code, *pending), robust=True)
+            messages.success(request, "Check your new email for a verification code.")
+            return redirect("dashboard:personal")
+    if action == "verify" and verify.is_valid() and verify_change(user, change, verify):
+        messages.success(request, "Email verified. Your sign-in and recovery email has changed.")
+        return redirect("dashboard:personal")
+    return render(request, "dashboard/personal.html", {
+        "learner": learner, "enrollment": current_class(learner), "contact": contact,
+        "email": email, "verify": verify, "pending": change if change and change.digest else None,
+    })
+
+
+@login_required
+@never_cache
+@require_GET
+def photo(request):
+    learner = get_object_or_404(linked_students(request.user))
+    portrait = StudentPortrait.objects.filter(student=learner).first()
+    if not portrait:
+        raise Http404
+    return HttpResponse(bytes(portrait.image), content_type="image/jpeg")
+
+
+@login_required
+@never_cache
+@require_GET
+def results(request):
+    learner = get_object_or_404(linked_students(request.user))
+    scores, reports = published_results(learner)
+    page = Paginator(scores, 20).get_page(request.GET.get("page"))
+    cards = Paginator(reports, 4).get_page(request.GET.get("reports"))
+    for report in cards:
+        report.position = class_position(report)
+    return render(request, "dashboard/results.html", {"learner": learner, "scores": page, "reports": cards})
+
+
+@login_required
+@never_cache
+@require_GET
+def statement(request):
+    learner = get_object_or_404(linked_students(request.user))
+    return render(request, "dashboard/statement.html", statement_data(request, learner))
+
+
+def statement_data(request, learner):
+    invoices = learner.invoices.filter(
+        school_id=learner.school_id, term__academic_year__school_id=learner.school_id,
+        classroom__school_id=learner.school_id,
+    ).exclude(status=Invoice.Status.VOID).select_related("term__academic_year", "classroom").prefetch_related(
+        "lines", Prefetch("payments", queryset=Payment.objects.filter(school_id=learner.school_id)),
+    )
+    from apps.academics.models import Term
+
+    choices = Term.objects.filter(pk__in=invoices.values("term_id")).select_related("academic_year")
+    selected = None
+    value = request.GET.get("term")
+    if value:
+        if not value.isdecimal() or len(value) > 16:
+            raise Http404
+        selected = get_object_or_404(choices, pk=int(value))
+        invoices = invoices.filter(term=selected)
+    total = sum((invoice.total_amount for invoice in invoices), Decimal("0.00"))
+    paid = sum((invoice.amount_paid for invoice in invoices), Decimal("0.00"))
+    return {
+        "terms": choices, "selected": selected,
+        "learner": learner, "invoices": invoices, "currency": learner.school.currency,
+        "total": total, "paid": paid, "balance": total - paid,
+    }

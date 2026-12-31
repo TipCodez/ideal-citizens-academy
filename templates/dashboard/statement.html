@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Fee statement{% endblock %}
+{% block page_title %}Fee statement{% endblock %}
+{% block page_subtitle %}{{ learner.full_name }} · {{ learner.index_number }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-5 break-words tabular-nums">
+  {% include "dashboard/term_filter.html" %}
+  {% if invoices %}<a href="{% url 'dashboard:statement_pdf' %}{% if selected %}?term={{ selected.pk }}{% endif %}" class="ica-btn ica-btn-ghost">Download statement PDF</a>{% endif %}
+  <section class="ica-card grid gap-4 p-5 sm:p-7 sm:grid-cols-3" aria-label="Statement totals">
+    <div><h2 class="text-sm text-slate-600">Outstanding balance</h2><p class="text-xl font-semibold text-blue-900 mt-1">{{ currency }} {{ balance|floatformat:2 }}</p></div>
+    <div><h2 class="text-sm text-slate-600">Total billed</h2><p class="text-xl font-semibold mt-1">{{ currency }} {{ total|floatformat:2 }}</p></div>
+    <div><h2 class="text-sm text-slate-600">Total paid</h2><p class="text-xl font-semibold mt-1">{{ currency }} {{ paid|floatformat:2 }}</p></div>
+  </section>
+  <h2 class="font-display font-semibold text-lg">Charges and payments</h2>
+  {% for invoice in invoices %}
+    <article class="ica-card p-5 sm:p-7 space-y-4">
+      <header class="flex flex-wrap justify-between gap-3 items-start">
+        <div>
+          <h3 class="font-semibold">{{ invoice.term.name }} · {{ invoice.term.academic_year.name }}</h3>
+          <p class="text-sm text-slate-600">{{ invoice.classroom.name }} · {{ invoice.invoice_number }}</p>
+          <p class="text-sm text-slate-600">Issued {{ invoice.issued_on|date:"j M Y" }} · Due {{ invoice.due_date|date:"j M Y" }}</p>
+        </div>
+        <span class="ica-badge ica-badge-info">{{ invoice.get_status_display }}{% if invoice.is_overdue %} · Overdue{% endif %}</span>
+      </header>
+      <dl class="divide-y divide-slate-100">
+        {% for line in invoice.lines.all %}
+          <div class="flex flex-wrap justify-between gap-2 py-3"><dt>{{ line.description }}</dt><dd>{{ currency }} {{ line.amount|floatformat:2 }}</dd></div>
+        {% endfor %}
+        <div class="flex flex-wrap justify-between gap-2 py-3 font-semibold"><dt>Invoice total</dt><dd>{{ currency }} {{ invoice.total_amount|floatformat:2 }}</dd></div>
+        {% for payment in invoice.payments.all %}
+          <div class="flex flex-wrap justify-between gap-2 py-3">
+            <dt>Payment · {{ payment.paid_on|date:"j M Y" }}<span class="block text-sm text-slate-600">Receipt {{ payment.receipt_number }} · {{ payment.get_method_display }}</span></dt>
+            <dd class="text-emerald-800">− {{ currency }} {{ payment.amount|floatformat:2 }}</dd>
+            <dd><a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:receipt_pdf' payment.pk %}">Receipt PDF</a></dd>
+          </div>
+        {% endfor %}
+        <div class="flex flex-wrap justify-between gap-2 pt-4 font-semibold text-blue-900"><dt>Remaining balance</dt><dd>{{ currency }} {{ invoice.balance_due|floatformat:2 }}</dd></div>
+      </dl>
+    </article>
+  {% empty %}
+    <p class="ica-card p-5 text-slate-600">There are no fee invoices on your record yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

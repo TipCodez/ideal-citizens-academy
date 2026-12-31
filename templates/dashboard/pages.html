@@ -1,0 +1,7 @@
+{% if page.has_other_pages %}
+<nav class="flex items-center gap-3 flex-wrap" aria-label="Pages">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;filter={{ request.GET.filter|urlencode }}" class="ica-btn ica-btn-ghost">Previous</a>{% endif %}
+  Page {{ page.number }} of {{ page.paginator.num_pages }}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;filter={{ request.GET.filter|urlencode }}" class="ica-btn ica-btn-ghost">Next</a>{% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,55 @@
+  <section class="ica-card p-6 scroll-mt-28" id="results">
+    <h2 class="font-display font-semibold">{% if full_results %}Assessment grades{% else %}Latest results{% endif %}</h2>
+    <ul class="divide-y divide-slate-100 mt-3">
+      {% for item in scores %}
+      <li class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+        <div>
+          <p class="font-semibold">{{ item.assessment.title }}</p>
+          <p class="text-slate-600">{{ item.assessment.subject.name }} · {{ item.assessment.assessment_date|date:"j M Y" }}</p>
+          {% with grade=item.grade %}{% if grade %}<p class="mt-1 font-semibold text-blue-800">Grade: {{ grade }}</p>{% endif %}{% endwith %}
+          {% if item.comment %}<p class="mt-1 text-slate-700">{{ item.comment }}</p>{% endif %}
+        </div>
+        <span class="ica-badge ica-badge-info">{% if item.is_absent %}Absent{% elif item.score == None %}Unmarked{% else %}{{ item.score|floatformat:"-2" }} / {{ item.assessment.max_score|floatformat:"-2" }}{% endif %}</span>
+      </li>
+      {% empty %}<li class="py-3 text-sm text-slate-600">No results published yet.</li>{% endfor %}
+    </ul>
+    {% if full_results %}
+    <div class="flex flex-wrap gap-2">
+      {% if scores.has_previous %}<a class="ica-btn ica-btn-ghost" href="?page={{ scores.previous_page_number }}&amp;reports={{ reports.number }}#results">Newer grades</a>{% endif %}
+      {% if scores.has_next %}<a class="ica-btn ica-btn-ghost" href="?page={{ scores.next_page_number }}&amp;reports={{ reports.number }}#results">Older grades</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  <section class="ica-card p-6 scroll-mt-28" id="reports">
+    <h2 class="font-display font-semibold">{% if full_results %}Term reports{% else %}Recent term reports{% endif %}</h2>
+    <div class="divide-y divide-slate-100 mt-3">
+      {% for report in reports %}
+      <details class="py-2" {% if forloop.first %}open{% endif %}>
+        <summary class="min-h-[44px] cursor-pointer py-2 font-semibold text-blue-800">{{ report.term.name }} · {{ report.term.academic_year.name }}</summary>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-sky-50 p-4 text-sm mb-2">
+          <p>{{ report.classroom.name }}</p>
+          {% if report.overall_average != None %}<p>Average <strong>{{ report.overall_average }}%</strong></p>{% endif %}
+          <p>Class position <strong>{{ report.position|default:"Pending" }}</strong></p>
+        </div>
+        <a class="ica-btn ica-btn-ghost my-3" href="{% url 'dashboard:report_pdf' report.pk %}">Download report PDF</a>
+        <ul class="text-sm">
+          {% for result in report.subject_results.all %}
+          <li class="flex flex-wrap justify-between gap-2 py-2">
+            <span>{{ result.subject.name }}</span>
+            <strong>{{ result.average_percentage }}% {{ result.grade }}</strong>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="text-sm text-slate-600 my-2">Attendance · {{ report.attendance_present }} present, {{ report.attendance_late }} late, {{ report.attendance_absent }} absent, {{ report.attendance_excused }} excused</p>
+        {% if report.teacher_comment %}<p class="mt-2 text-sm"><strong>Teacher</strong> · {{ report.teacher_comment }}</p>{% endif %}
+        {% if report.headteacher_comment %}<p class="mt-2 text-sm"><strong>Headteacher</strong> · {{ report.headteacher_comment }}</p>{% endif %}
+      </details>
+      {% empty %}<p class="py-3 text-sm text-slate-600">No reports published yet.</p>{% endfor %}
+    </div>
+    {% if full_results %}
+    <div class="flex flex-wrap gap-2">
+      {% if reports.has_previous %}<a class="ica-btn ica-btn-ghost" href="?reports={{ reports.previous_page_number }}&amp;page={{ scores.number }}#reports">Newer reports</a>{% endif %}
+      {% if reports.has_next %}<a class="ica-btn ica-btn-ghost" href="?reports={{ reports.next_page_number }}&amp;page={{ scores.number }}#reports">Older reports</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>

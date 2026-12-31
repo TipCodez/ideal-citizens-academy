@@ -129,4 +129,6 @@ def user_toggle_suspend(request, pk):
 
 @login_required
 def my_profile(request):
+    if request.user.role == "student" and hasattr(request.user, "student_profile"):
+        return redirect("dashboard:personal")
     return render(request, "accounts/profile.html", {"profile_user": request.user})

@@ -1,0 +1,5 @@
+{% ifchanged entry.day.month entry.day.year %}<h3 class="text-blue-900 font-semibold mt-5">{{ entry.day|date:"F Y" }}</h3>{% endifchanged %}
+<div class="flex gap-4 py-4 border-b">
+  <div class="w-12 shrink-0 text-center"><strong class="block text-xl">{{ entry.day|date:"d" }}</strong>{{ entry.day|date:"D" }}</div>
+  <div class="min-w-0"><span class="text-sm text-slate-600">{{ entry.label }}</span><p class="font-semibold">{{ entry.title }}</p>{{ entry.detail }}</div>
+</div>

@@ -187,6 +187,39 @@ class FinanceWorkflowTests(TestCase):
             StudentGuardian.objects.update(receives_financial_updates=False)
         self.assertEqual(len(mail.outbox), 2)
 
+    def test_student_statement_is_private_and_excludes_void_invoices(self):
+        self._generate()
+        invoice = Invoice.objects.get(student=self.student)
+        other = Invoice.objects.get(student=self.second_student)
+        payment = record_payment(
+            invoice=invoice, amount=Decimal("200.00"), method=Payment.Method.CASH,
+            paid_on=datetime.date(2026, 8, 10), reference="SECRET-REFERENCE",
+            note="staff only", actor=self.accountant,
+        )
+        self.student.user = User.objects.create_user("learner", role="student", school=self.school)
+        self.student.save()
+        self.client.force_login(self.student.user)
+        url = reverse("dashboard:statement")
+        page = self.client.get(url, {"student_id": self.second_student.pk})
+        for value in [invoice.invoice_number, payment.receipt_number, "575.00", "200.00", "375.00"]:
+            self.assertContains(page, value)
+        for hidden in [other.invoice_number, "SECRET-REFERENCE", "staff only"]:
+            self.assertNotContains(page, hidden)
+        receipt_url = reverse("dashboard:receipt_pdf", args=[payment.pk])
+        for pdf_url in [receipt_url, reverse("dashboard:statement_pdf")]:
+            doc = self.client.get(pdf_url, {"term": invoice.term_id})
+            self.assertEqual(doc["Content-Type"], "application/pdf")
+            self.assertTrue(b"".join(doc.streaming_content).startswith(b"%PDF"))
+        self.client.force_login(self.accountant)
+        self.assertEqual(self.client.get(receipt_url).status_code, 404)
+        self.client.force_login(self.student.user)
+        Invoice.objects.filter(pk=invoice.pk).update(status="void")
+        self.assertEqual(self.client.get(receipt_url).status_code, 404)
+        self.assertNotContains(self.client.get(url), invoice.invoice_number)
+        self.student.portal_link_blocked = True
+        self.student.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_partial_and_final_payments_update_balance_and_status(self):
         self._generate()
         invoice = Invoice.objects.get(student=self.student)

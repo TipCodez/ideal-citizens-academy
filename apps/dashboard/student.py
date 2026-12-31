@@ -1,8 +1,48 @@
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
-from apps.academics.models import HomeworkAssignment, Term, TimetableEntry
+from apps.academics.models import HomeworkAssignment
 from apps.assessments.models import Assessment, ReportCard
-from apps.students.models import Enrollment, Student
+from apps.assessments.positions import class_position
+from apps.students.models import Enrollment, Student, StudentPortrait
+
+from . import learning
+
+
+def linked_students(user):
+    if user.role != "student" or not user.is_active or user.is_suspended:
+        return Student.objects.none()
+    learners = Student.objects.filter(
+        user=user, school_id=user.school_id, school__is_active=True, campus__school_id=user.school_id,
+        portal_link_blocked=False, status=Student.Status.ACTIVE,
+    ).select_related("campus", "school").annotate(
+        has_portrait=Exists(StudentPortrait.objects.filter(student_id=OuterRef("pk")))
+    )
+    if user.campus_id:
+        learners = learners.filter(campus_id=user.campus_id)
+    return learners
+
+
+def current_class(student):
+    return student.enrollments.filter(
+        academic_year__school_id=student.school_id, academic_year__status="active",
+        status=Enrollment.Status.ACTIVE, classroom__school_id=student.school_id,
+        classroom__campus_id=student.campus_id, classroom__is_active=True,
+    ).select_related("classroom", "academic_year").first()
+
+
+def published_results(student):
+    scores = student.assessment_scores.filter(
+        assessment__school_id=student.school_id, assessment__status=Assessment.Status.PUBLISHED,
+    ).select_related(
+        "assessment__subject", "assessment__grade_scale", "assessment__term__academic_year"
+    ).order_by("-assessment__assessment_date", "-pk")
+    reports = student.report_cards.filter(
+        school_id=student.school_id, status=ReportCard.Status.PUBLISHED,
+    ).select_related("term__academic_year", "classroom").prefetch_related(
+        "subject_results__subject"
+    ).order_by("-term__start_date", "-pk")
+    return scores, reports
 
 
 def student_context(user, year):
@@ -11,44 +51,40 @@ def student_context(user, year):
         "workspace_title": "Student portal",
         "workspace_subtitle": "Your weekly timetable, homework and published results.",
     }
-    learners = Student.objects.filter(user=user, school_id=user.school_id, status=Student.Status.ACTIVE)
-    if user.campus_id:
-        learners = learners.filter(campus_id=user.campus_id)
-    student = learners.first()
+    student = linked_students(user).first()
     if not student:
         return context
 
-    enrollment = student.enrollments.filter(
-        academic_year=year, status=Enrollment.Status.ACTIVE,
-        classroom__school_id=user.school_id, classroom__campus_id=student.campus_id,
-        classroom__is_active=True,
-    ).select_related("classroom").first()
-    lessons = TimetableEntry.objects.none()
+    enrollment = current_class(student)
+    lessons = list(learning.lessons_for(enrollment))
     homework = HomeworkAssignment.objects.none()
     if enrollment:
-        scope = {
-            "school_id": user.school_id, "classroom_id": enrollment.classroom_id,
-            "term__academic_year": year, "term__status": Term.Status.ACTIVE,
-        }
-        lessons = TimetableEntry.objects.filter(**scope, is_active=True).select_related("subject")
-        homework = HomeworkAssignment.objects.filter(
-            **scope, status=HomeworkAssignment.Status.PUBLISHED, due_at__gte=timezone.now(),
-        ).select_related("subject").order_by("due_at")
+        homework = learning.assignments(student).filter(
+            term__academic_year=enrollment.academic_year, term__status="active",
+            status="published", due_at__gte=timezone.now(),
+        ).order_by("due_at")
 
-    scores = student.assessment_scores.filter(
-        assessment__school_id=user.school_id, assessment__status=Assessment.Status.PUBLISHED,
-    ).select_related("assessment__subject").order_by("-assessment__assessment_date", "-pk")
-    reports = student.report_cards.filter(
-        school_id=user.school_id, status=ReportCard.Status.PUBLISHED,
-    ).select_related("term__academic_year").prefetch_related("subject_results__subject").order_by("-term__start_date")
+    scores, reports = published_results(student)
+    recent = list(reports[:3])
+    for report in recent:
+        report.position = class_position(report)
+    latest = recent[0] if recent else None
+    rate = learning.summary(learning.attendance(student).filter(session__term__status="active",
+                                                                 session__term__academic_year=year))["rate"]
+    events = learning.notices(student).filter(event_at__gte=timezone.now()).order_by("event_at")
+    alerts = learning.inbox(student)
     context.update(
         learner=student, enrollment=enrollment, lessons=lessons, homework=homework,
-        scores=scores[:10], reports=reports[:3],
+        daily=learning.day_plan(lessons), today=timezone.localdate(), events=events[:3],
+        notices=learning.notices(student).filter(kind="announcement")[:3],
+        upcoming=learning.programme(student).filter(ends__gt=timezone.now())[:4],
+        unread=sum(not row["read"] for row in alerts), latest=latest,
+        scores=scores[:10], reports=recent,
         metrics=[
-            {"label": "Lessons this week", "value": len(lessons)},
+            {"label": "Term attendance", "value": rate},
             {"label": "Homework due", "value": len(homework)},
-            {"label": "Published scores", "value": scores.count()},
-            {"label": "Term reports", "value": reports.count()},
+            {"label": "Last report average", "value": f"{latest.overall_average}%" if latest and latest.overall_average is not None else "—"},
+            {"label": "Class position", "value": latest.position or "Pending" if latest else "—"},
         ],
     )
     return context

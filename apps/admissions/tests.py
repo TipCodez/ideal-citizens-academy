@@ -144,6 +144,7 @@ class AdmissionWorkflowTests(TestCase):
         self.assertEqual(self.application.status, AdmissionApplication.Status.CONVERTED)
         self.assertEqual(student.full_name, "Abena Boateng")
         self.assertEqual(student.user.username, student.admission_number)
+        self.assertRegex(student.index_number, r"^[A-Z]{3}[0-9]{6}$")
         self.assertTrue(student.user.must_change_password)
         self.assertEqual(Guardian.objects.get().user.role, "parent")
         self.assertEqual(Student.objects.count(), 1)

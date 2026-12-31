@@ -81,6 +81,7 @@ def student_list(request):
     if query:
         students = students.filter(
             Q(admission_number__icontains=query)
+            | Q(index_number__icontains=query)
             | Q(first_name__icontains=query)
             | Q(middle_name__icontains=query)
             | Q(last_name__icontains=query)

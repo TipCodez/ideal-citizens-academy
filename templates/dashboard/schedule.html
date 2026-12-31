@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Exam and calendar dates{% endblock %}
+{% block page_title %}Exam and calendar dates{% endblock %}
+{% block page_subtitle %}Publish a class exam or a school date{% endblock %}
+{% block content %}
+<div class="ica-study grid gap-6 xl:grid-cols-2 items-start">
+  <form method="post" class="ica-card p-5 space-y-4 min-w-0">
+    {% csrf_token %}
+    <h2 class="font-semibold text-lg">{% if draft %}Edit draft{% else %}New schedule entry{% endif %}</h2>
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <button class="ica-btn ica-btn-primary">Save draft</button>
+    {% if draft %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:schedule' %}">Cancel</a>{% endif %}
+  </form>
+  <section class="space-y-4 min-w-0">
+    <h2 class="font-semibold text-lg">Review and publish</h2>
+    {% for item in page %}
+    <article class="ica-card space-y-3 p-5">
+      <span class="ica-badge ica-badge-info">{% if item.published_at %}Published{% else %}Draft{% endif %}</span>
+      <h3 class="font-semibold">{{ item.get_kind_display }} · {{ item.title }}</h3>
+      <p>{{ item.school.name }} · {{ item.term }} · {{ item.classroom.name|default:"All classes" }}</p>
+      <p>{{ item.starts|date:"j M Y H:i" }} – {{ item.ends|date:"j M Y H:i" }}</p>
+      <p>{{ item.subject.name }} {{ item.venue }}</p>
+      <p>{{ item.instructions|linebreaksbr }}</p>
+      <form method="post" action="{% url 'dashboard:release' item.pk %}" class="flex gap-2 flex-wrap">
+        {% csrf_token %}
+        <input type="hidden" name="revision" value="{{ item.updated_at.isoformat }}">
+        {% if item.published_at %}
+          <input type="hidden" name="action" value="withdraw">
+          <button class="ica-btn ica-btn-ghost">Withdraw to edit</button>
+        {% else %}
+          <input type="hidden" name="action" value="publish">
+          <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:schedule_edit' item.pk %}">Edit</a>
+          <button class="ica-btn ica-btn-primary">Publish to students</button>
+        {% endif %}
+      </form>
+    </article>
+    {% empty %}<p class="ica-card p-5">No dates yet. Save a draft to preview it here.</p>{% endfor %}
+    {% include "dashboard/pages.html" %}
+  </section>
+</div>
+{% endblock %}
