@@ -4,6 +4,9 @@ __pycache__/
 .env
 .env.*
 !.env.render.example
+client_secret*.json
+credentials.json
+token.json
 staticfiles/
 media/
 db.sqlite3

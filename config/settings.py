@@ -142,6 +142,11 @@ PUBLIC_BASE_URL = os.environ.get(
     "PUBLIC_BASE_URL", f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else
     ("http://127.0.0.1:8000" if DEBUG else ""),
 ).rstrip("/")
+RECOVERY_EMAIL_PROVIDER = os.environ.get("RECOVERY_EMAIL_PROVIDER", "resend").strip().lower()
+GMAIL_SENDER_EMAIL = os.environ.get("GMAIL_SENDER_EMAIL", "").strip()
+GMAIL_CLIENT_ID = os.environ.get("GMAIL_CLIENT_ID", "").strip()
+GMAIL_CLIENT_SECRET = os.environ.get("GMAIL_CLIENT_SECRET", "").strip()
+GMAIL_REFRESH_TOKEN = os.environ.get("GMAIL_REFRESH_TOKEN", "").strip()
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
 PASSWORD_RESET_TIMEOUT = 15 * 60

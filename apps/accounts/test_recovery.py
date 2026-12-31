@@ -167,13 +167,15 @@ class RecoveryTests(TestCase):
         User.objects.filter(pk=self.user.pk).update(is_suspended=True)
         self.assertContains(self.client.post(self.confirm, self.data), "expired")
 
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", RESEND_API_KEY="")
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", RECOVERY_EMAIL_PROVIDER="resend",
+                       RESEND_API_KEY="")
     def test_unconfigured_sender_gives_actionable_error(self):
         result = self.client.post(self.request, {"email": self.user.email})
         self.assertContains(result, "Email recovery is unavailable")
         self.assertFalse(PasswordRecovery.objects.exists())
 
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", RESEND_API_KEY="test-only")
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", RECOVERY_EMAIL_PROVIDER="resend",
+                       RESEND_API_KEY="test-only")
     @patch("apps.accounts.recovery_mail.urlopen")
     @patch("apps.accounts.recovery_mail._workers.submit", side_effect=lambda fn, data: fn(data))
     def test_https_mail_delivery(self, submit, post):

@@ -91,6 +91,57 @@ when admitting a sibling. This preserves the guardian's existing password.
 
 ### Email recovery on Render
 
+Choose **one** sender. Gmail works with the free Render website address.
+Resend remains the default for existing deployments. No automatic fallback
+is attempted: a reset link is sent through the selected provider only.
+
+#### Gmail API — no custom domain
+
+1. Use a dedicated school Gmail account. In [Google Cloud](https://console.cloud.google.com/)
+   create or select a project, then [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com).
+2. In **Google Auth Platform** configure Branding, support/contact email and
+   Audience. For personal Gmail choose **External**. If testing, add only the
+   sender as a test user. Recipients do not authorize this application.
+   In Data Access add only `https://www.googleapis.com/auth/gmail.send`.
+   Follow Google's verification requirements before rollout. External projects
+   in Testing receive [seven-day refresh tokens](https://developers.google.com/identity/protocols/oauth2#expiration)
+   for this scope. For ongoing use, set the appropriate production status,
+   then authorize the sender again.
+3. In [Clients](https://console.cloud.google.com/auth/clients) choose
+   **Create client → Desktop app**. Download its JSON to a private location
+   outside the project (for example, Downloads). No public callback URL is needed.
+4. From the local `ica_sms` directory in PowerShell, run the commands below.
+   Substitute your download path and actual Gmail address. Sign into that
+   same account in the browser and approve sending mail. The helper listens
+   only on the local computer for up to five minutes.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py authorize_gmail --client "C:\Users\user\Downloads\client_secret.json" --sender "your-school@gmail.com"
+```
+
+5. The helper creates a private, Git-ignored `.env.gmail`. In your Render
+   service select **Environment → Add variable → Import from .env** and import
+   its five settings. Confirm `RECOVERY_EMAIL_PROVIDER=gmail`, `GMAIL_SENDER_EMAIL`,
+   `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_REFRESH_TOKEN` are set.
+   Keep existing database and Django settings. No SMTP, Gmail password,
+   Resend key or DNS changes are needed. Render supplies the hostname; if
+   setting `PUBLIC_BASE_URL` explicitly, use the site's HTTPS origin without
+   a path. Deploy the updated code with **Save, rebuild, and deploy**.
+6. Use **Forgot password?** with an eligible test account and check its inbox,
+   spam folder and the school mailbox's Sent folder. Try the link, then after
+   a minute request another reset and test the code. A success page alone
+   does not confirm delivery. Check Render logs for authorization errors,
+   HTTP 403 (API access or permissions) or 429
+   ([sending limits](https://developers.google.com/workspace/gmail/api/guides/handle-errors)).
+
+Never share, upload to Git, or paste the JSON or `.env.gmail` into chat.
+Secure them like passwords. For reauthorization move the old file out of the
+project, run the helper again and replace the five values in Render. If leaked,
+revoke the app's access in the sender's Google account and rotate credentials.
+
+#### Resend — verified domain
+
 1. Verify your sending domain with [Resend](https://resend.com/domains).
    Disable click tracking for authentication messages so the reset link is not rewritten.
 2. In Render → Environment, set `RESEND_API_KEY` to a sending-only key and
@@ -102,10 +153,14 @@ when admitting a sibling. This preserves the guardian's existing password.
    test account. Verify delivery, reset by link, sign in, then request another
    email after a minute and test the code. Check provider logs for delivery
    failures. The in-process mail queue is bounded and not durable across restarts.
-4. Set a separate email per account under **Users & Roles**. Direct active
-   student registration can collect it for new logins. For students admitted
-   by application conversion, add it to the login after admission. A guardian's
-   email is not automatically a student's recovery address.
+
+#### Both providers
+
+Set a separate email per account under **Users & Roles**. Direct active
+student registration can collect it for new logins. For students admitted
+by application conversion, add it to the login after admission. A guardian's
+email is not automatically a student's recovery address. The in-process
+delivery queue is bounded and does not survive a server restart.
 
 Only active, unsuspended accounts with an issued password and a unique email
 are eligible. Requests have a one-minute cooldown and a five-email hourly
