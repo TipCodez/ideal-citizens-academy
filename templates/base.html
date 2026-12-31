@@ -81,6 +81,12 @@
       <a href="{% url 'dashboard:exams' %}" class="ica-nav-link">Exam timetable</a>
       <a href="{% url 'dashboard:progress' %}" class="ica-nav-link">My progress</a>
       <a href="{% url 'dashboard:alerts' %}" class="ica-nav-link">Notifications</a>
+      <p class="ica-nav-group-label">Student services</p>
+      <a href="{% url 'dashboard:card' %}" class="ica-nav-link">Student ID</a>
+      <a href="{% url 'dashboard:security' %}" class="ica-nav-link">Account &amp; security</a>
+      {% endif %}
+      {% if request.user.is_superuser or request.user.role == 'student' or request.user.role == 'super_admin' or request.user.role == 'admin' or request.user.role == 'headteacher' or request.user.role == 'academic_officer' or request.user.role == 'accountant' %}
+      <a href="{% url 'dashboard:requests' %}" class="ica-nav-link {% if request.resolver_match.url_name == 'requests' or request.resolver_match.url_name == 'request_detail' %}active{% endif %}">{% if request.user.role == 'student' %}Requests &amp; support{% else %}Student requests{% endif %}</a>
       {% endif %}
       {% if department_links %}
       <p class="ica-nav-group-label">Departments</p>

@@ -18,7 +18,10 @@
       <div><dt class="text-sm text-slate-600">Username</dt><dd>{{ request.user.username }}</dd></div>
       <div><dt class="text-sm text-slate-600">Email</dt><dd>{{ request.user.email|default:"Not added" }}</dd></div>
     </dl>
-    <p class="mt-5 text-sm text-slate-600">Contact the school office to correct official student details.</p>
+    <div class="flex flex-wrap gap-2 mt-5">
+      <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}?category=personal">Request a correction</a>
+      <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:card' %}">Student ID</a>
+    </div>
   </section>
   <div class="min-w-0 space-y-5">
     <form method="post" enctype="multipart/form-data" class="ica-card p-5 sm:p-7 space-y-4">

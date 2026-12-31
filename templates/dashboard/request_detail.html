@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket }}{% endblock %}
+{% block page_title %}{{ ticket }}{% endblock %}
+{% block page_subtitle %}{{ ticket.department }} · {{ ticket.get_status_display }}{% endblock %}
+{% block content %}
+<div class="ica-study max-w-2xl mx-auto space-y-4">
+  <a href="{% url 'dashboard:requests' %}" class="ica-btn ica-btn-ghost">All requests</a>
+  <article class="ica-card p-5 space-y-3">
+    <span class="ica-badge ica-badge-info">{{ ticket.get_category_display }}</span>
+    <h2 class="text-xl font-semibold">{{ ticket.subject }}</h2>
+    <p class="text-sm text-slate-600">{{ ticket.student.full_name }} · {{ ticket.student.index_number }} · {{ ticket.created_at|date:"j M Y, H:i" }}</p>
+    <p>{{ ticket.description|linebreaksbr }}</p>
+    <p class="text-sm">Assigned to: {{ ticket.assigned_to|default:ticket.department }}</p>
+    {% if staff and ticket.category == "id" %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:issue_card' ticket.student_id %}">Manage student ID</a>{% endif %}
+  </article>
+  {% for update in updates %}
+  <article class="ica-card p-5">
+    <h3 class="font-semibold">{% if update.staff_reply %}{{ ticket.department }}{% else %}Student{% endif %} · {{ update.get_status_display }}</h3>
+    <p class="text-sm text-slate-600">{{ update.created_at|date:"j M Y, H:i" }}</p>
+    <p class="mt-3">{{ update.message|linebreaksbr }}</p>
+  </article>
+  {% endfor %}
+  {% if ticket.closed %}
+    <p class="ica-card p-5">This request is closed. For further help, open a new request and mention {{ ticket }}.</p>
+  {% else %}
+    <form method="post" class="ica-card p-5 space-y-4">
+      {% csrf_token %}{{ form.revision }}
+      <h2 class="font-semibold text-lg">{% if staff %}Review and respond{% else %}Add a reply{% endif %}</h2>
+      {% if staff %}
+        <p class="text-sm text-slate-600">Responding assigns this request to you. Make any approved changes in the official record before resolving.</p>
+        {% include "partials/field.html" with field=form.status %}
+      {% endif %}
+      {% include "partials/field.html" with field=form.message %}
+      <button class="ica-btn ica-btn-primary">Send reply</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

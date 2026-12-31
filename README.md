@@ -214,6 +214,30 @@ before starting the updated service. No new mail credentials are needed.
   or term-specific statements and individual receipt PDFs. Downloads check
   the active learner and source record on each request.
 
+### Student self-service
+
+Run `python manage.py migrate --noinput` before serving the updated app.
+Check that `PUBLIC_BASE_URL` points to the public HTTPS site before printing IDs.
+It defaults to the Render service URL when `RENDER_EXTERNAL_HOSTNAME` is set.
+
+- **Students → select a student → Manage student ID:** administrators and
+  headteachers verify a separate school-approved portrait and set an expiry
+  within the active academic year. Students with an index and active enrolment
+  can view and download their issued card under **More → Student ID**.
+  Revoking or replacing a card invalidates its old QR link. Scanning confirms
+  the school, card number and expiry, not the holder's identity. Compare the
+  card number and check the printed photo against the holder.
+- **More → Requests & support:** students can request corrections and follow
+  replies. Staff open **Student requests**. Finance handles payments; academic
+  officers handle attendance, results and documents. School leadership can
+  handle all categories, including personal data, lost IDs and technical issues.
+  Replying assigns the request. Resolving it does not edit official records or
+  revoke a lost card; staff must complete those actions separately.
+- **More → Account & security:** students can change passwords, sign out
+  other devices, review recent sign-ins and choose optional email and portal
+  alerts. School notices remain available in the portal. Student preferences
+  do not change guardian delivery, password recovery or security messages.
+
 ### School notices and automatic email
 
 Run `python manage.py migrate --noinput` before serving this release (included in

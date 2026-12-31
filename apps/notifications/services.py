@@ -5,7 +5,7 @@ from django.db.models import Q
 from apps.students.models import Student
 
 from .models import Delivery
-from .recipients import account_email, address, family, notice_addresses
+from .recipients import account_email, address, family, notice_addresses, student_email
 
 
 def _rows(kind, school_id, source, emails, *, student_id=0, version=""):
@@ -22,6 +22,14 @@ def _enqueue(rows):
     if batch:
         Delivery.objects.bulk_create(batch, ignore_conflicts=True, batch_size=250)
         transaction.on_commit(schedule, robust=True)
+
+
+def notify_request(update):
+    ticket = update.ticket
+    student = ticket.student
+    if student.user_id == ticket.created_by_id and student.school_id == ticket.school_id:
+        _enqueue(_rows("support", ticket.school_id, update, [student_email(student, "email_support")],
+                       student_id=student.pk))
 
 
 def notify_notice(notice):
@@ -43,7 +51,7 @@ def notify_account(user, *, temporary=False):
 
 
 def _families(school_id):
-    return Student.objects.filter(school_id=school_id).select_related("user").prefetch_related(
+    return Student.objects.filter(school_id=school_id).select_related("user__student_preferences").prefetch_related(
         "guardian_links__guardian__user"
     )
 

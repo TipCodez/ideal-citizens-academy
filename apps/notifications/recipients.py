@@ -24,10 +24,13 @@ def account_email(user, school_id, role):
     return ""
 
 
-def student_email(student):
+def student_email(student, preference=None):
     if student.portal_link_blocked or student.status != Student.Status.ACTIVE:
         return ""
     if student.user and student.user.campus_id in (None, student.campus_id):
+        preferences = getattr(student.user, "student_preferences", None)
+        if preference and preferences and not getattr(preferences, preference):
+            return ""
         return account_email(student.user, student.school_id, "student")
     return ""
 
@@ -46,7 +49,7 @@ def family(student, kind):
         return set()
     recipients = set()
     if not financial:
-        recipients.add(student_email(student))
+        recipients.add(student_email(student, "email_results" if kind in ("assessment", "report") else None))
     for link in student.guardian_links.all():
         if financial:
             allowed = link.receives_financial_updates
@@ -63,10 +66,10 @@ def notice_addresses(notice, *, only=None):
     school = notice.school_id
     result = set()
     if notice.audience in (Notice.Audience.STUDENTS, Notice.Audience.BOTH):
-        students = Student.objects.filter(school_id=school, status="active").select_related("user")
+        students = Student.objects.filter(school_id=school, status="active").select_related("user__student_preferences")
         if only:
             students = students.filter(user__email__iexact=only)
-        result.update(student_email(s) for s in students.iterator())
+        result.update(student_email(s, "email_notices") for s in students.iterator())
     if notice.audience in (Notice.Audience.GUARDIANS, Notice.Audience.BOTH):
         guardians = Guardian.objects.filter(
             school_id=school, student_links__student__school_id=school,

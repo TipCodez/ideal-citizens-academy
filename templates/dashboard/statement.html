@@ -5,6 +5,7 @@
 {% block content %}
 <div class="mx-auto max-w-4xl space-y-5 break-words tabular-nums">
   {% include "dashboard/term_filter.html" %}
+  <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}?category=payment">Report a missing payment</a>
   {% if invoices %}<a href="{% url 'dashboard:statement_pdf' %}{% if selected %}?term={{ selected.pk }}{% endif %}" class="ica-btn ica-btn-ghost">Download statement PDF</a>{% endif %}
   <section class="ica-card grid gap-4 p-5 sm:p-7 sm:grid-cols-3" aria-label="Statement totals">
     <div><h2 class="text-sm text-slate-600">Outstanding balance</h2><p class="text-xl font-semibold text-blue-900 mt-1">{{ currency }} {{ balance|floatformat:2 }}</p></div>

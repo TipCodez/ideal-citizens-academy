@@ -11,6 +11,9 @@ class PortalAccessMiddleware:
     def __call__(self, request):
         user = request.user
         if user.is_authenticated:
+            if request.session.get("portal_generation", 0) != user.session_generation:
+                logout(request)
+                return redirect("accounts:login")
             if user.is_suspended and request.path_info != reverse("accounts:logout"):
                 logout(request)
                 return HttpResponseForbidden("Account suspended.")

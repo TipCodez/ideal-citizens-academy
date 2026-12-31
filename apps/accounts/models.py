@@ -50,6 +50,7 @@ class User(AbstractUser):
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
     preferred_language = models.CharField(max_length=10, default="en")
     is_suspended = models.BooleanField(default=False)
+    session_generation = models.PositiveIntegerField(default=0, editable=False)
     must_change_password = models.BooleanField(default=False)
     temporary_password_expires_at = models.DateTimeField(null=True, blank=True, editable=False)
 

@@ -6,6 +6,7 @@
 <div class="flex flex-wrap gap-3 mb-4">
   <a class="ica-btn ica-btn-primary" href="{% url 'dashboard:progress' %}">My progress</a>
   <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:exams' %}">Exam timetable</a>
+  <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}?category=result">Request a review</a>
 </div>
 <p class="mb-5 text-sm text-slate-600">Only published results appear here. Class position is based on the term average and appears after all class reports are published. Equal averages share a position.</p>
 <div class="grid gap-5 xl:grid-cols-2 items-start break-words">

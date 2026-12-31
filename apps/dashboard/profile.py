@@ -16,6 +16,24 @@ from apps.audit.utils import log_action
 from apps.students.models import EmailChange, StudentPortrait
 
 
+def clean_portrait(upload):
+    if not upload:
+        return
+    if upload.size > 3 * 1024 * 1024:
+        raise forms.ValidationError("Select a picture smaller than 3 MB.")
+    try:
+        with Image.open(upload, formats=["JPEG", "PNG", "WEBP"]) as image:
+            if image.width * image.height > 16_000_000:
+                raise forms.ValidationError("Select a picture under 16 megapixels.")
+            image.thumbnail((512, 512))
+            portrait = ImageOps.exif_transpose(image).convert("RGB")
+            output = BytesIO()
+            portrait.save(output, "JPEG", quality=85)
+            return output.getvalue()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        raise forms.ValidationError("Select a valid JPEG, PNG or WebP picture.")
+
+
 class ContactForm(forms.Form):
     phone = forms.RegexField(
         regex=r"^\+?[0-9 ()-]{7,30}$", max_length=30, required=False, label="Phone number",
@@ -28,22 +46,7 @@ class ContactForm(forms.Form):
                             widget=forms.FileInput(attrs={"class": "ica-input", "accept": "image/jpeg,image/png,image/webp"}))
 
     def clean_photo(self):
-        upload = self.cleaned_data["photo"]
-        if not upload:
-            return
-        if upload.size > 3 * 1024 * 1024:
-            raise forms.ValidationError("Select a picture smaller than 3 MB.")
-        try:
-            with Image.open(upload, formats=["JPEG", "PNG", "WEBP"]) as image:
-                if image.width * image.height > 16_000_000:
-                    raise forms.ValidationError("Select a picture under 16 megapixels.")
-                image.thumbnail((512, 512))
-                portrait = ImageOps.exif_transpose(image).convert("RGB")
-                output = BytesIO()
-                portrait.save(output, "JPEG", quality=85)
-                return output.getvalue()
-        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-            raise forms.ValidationError("Select a valid JPEG, PNG or WebP picture.")
+        return clean_portrait(self.cleaned_data["photo"])
 
     def save(self, user, student):
         user.phone = self.cleaned_data["phone"]

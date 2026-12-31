@@ -11,7 +11,7 @@ from apps.students.models import Enrollment
 
 from apps.finance.models import Payment
 
-from .models import ReadAlert, ScheduleItem
+from .models import ReadAlert, RequestUpdate, ScheduleItem, StudentCard, StudentPreferences
 
 
 def terms(student):
@@ -121,12 +121,31 @@ def alert_rows(student):
 
     rows = []
     now = timezone.now()
+    prefs = getattr(student.user, "student_preferences", None) or StudentPreferences()
+    muted = set()
+    if not prefs.show_learning:
+        muted.update(["task", "due", "lesson"])
+    if not prefs.show_attendance:
+        muted.add("attendance")
+    if not prefs.show_payments:
+        muted.add("fees")
 
     def add(kind, obj, when, title, url, anchor=""):
+        if kind in muted:
+            return
         stamp = when or obj.updated_at
         rows.append({"key": f"{kind}:{obj.pk}:{stamp.isoformat()}", "when": stamp,
                      "title": title, "route": url, "anchor": anchor})
 
+    for update in RequestUpdate.objects.filter(
+        ticket__student=student, ticket__school_id=student.school_id, ticket__created_by_id=student.user_id,
+        staff_reply=True,
+    ).select_related("ticket").order_by("-pk")[:30]:
+        add("support", update, update.created_at, f"{update.ticket}: {update.get_status_display()}",
+            "dashboard:request_detail", update.ticket_id)
+    card = StudentCard.objects.filter(student=student).defer("official_photo").first()
+    if card:
+        add("id", card, card.updated_at, "Student ID status updated", "dashboard:card")
     for notice in notices(student)[:60]:
         add("notice", notice, notice.published_at, notice.title, "notifications:detail", notice.pk)
     for task in assignments(student).order_by("-updated_at")[:50]:

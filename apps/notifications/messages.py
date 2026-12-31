@@ -63,6 +63,18 @@ def message_for(item):
     student = Student.objects.select_related("user").prefetch_related(
         "guardian_links__guardian__user"
     ).get(pk=item.student_id, school=school)
+    if kind == "support":
+        from apps.dashboard.models import RequestUpdate
+
+        update = RequestUpdate.objects.select_related("ticket").get(
+            pk=item.source_id, staff_reply=True, ticket__student=student, ticket__school=school,
+            ticket__created_by_id=student.user_id,
+        )
+        if student_email(student, "email_support") != item.email:
+            return
+        return (f"School request {update.ticket} updated",
+                "The school has responded to your request. Sign in to read the response.",
+                reverse("dashboard:request_detail", args=[update.ticket_id]))
     if item.email not in family(student, kind):
         return
     if kind == "admission" and student.pk == item.source_id:

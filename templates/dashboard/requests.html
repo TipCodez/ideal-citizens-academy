@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Student requests{% endblock %}
+{% block page_title %}{% if learner %}Requests &amp; support{% else %}Student requests{% endif %}{% endblock %}
+{% block page_subtitle %}{% if learner %}Contact the school and follow your requests{% else %}Review your department’s requests{% endif %}{% endblock %}
+{% block content %}
+<div class="ica-study mx-auto max-w-5xl grid gap-5 {% if form %}lg:grid-cols-2{% endif %} items-start">
+  {% if form %}
+  <form method="post" class="ica-card p-5 min-w-0 space-y-4">
+    {% csrf_token %}
+    <h2 class="font-semibold text-lg">New request</h2>
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <p class="text-sm text-slate-600">The school reviews corrections before changing official records. For a lost ID, also contact the office immediately to revoke it.</p>
+    <button class="ica-btn ica-btn-primary">Send request</button>
+  </form>
+  {% endif %}
+  <section class="space-y-4 min-w-0">
+    <form method="get" class="flex flex-wrap gap-3 items-end">
+      <div class="flex-1 min-w-0"><label for="filter" class="ica-label">Status</label>
+        <select id="filter" class="ica-input" name="filter">
+          <option value="">All requests</option>
+          {% for value, label in states %}<option value="{{ value }}" {% if request.GET.filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="ica-btn ica-btn-ghost">Filter</button>
+    </form>
+    {% for ticket in page %}
+    <a href="{% url 'dashboard:request_detail' ticket.pk %}" class="ica-study-link block">
+      <div class="flex flex-wrap justify-between gap-2 text-sm">{{ ticket }} · {{ ticket.get_status_display }}</div>
+      <h2 class="text-lg mt-2">{{ ticket.subject }}</h2>
+      {% if not learner %}<span>{{ ticket.student.full_name }} · {{ ticket.school.name }}</span>{% endif %}
+      <span>{{ ticket.department }} · {{ ticket.updated_at|date:"j M Y, H:i" }}</span>
+    </a>
+    {% empty %}<p class="ica-card p-5">No requests to display.</p>{% endfor %}
+    {% include "dashboard/pages.html" %}
+  </section>
+</div>
+{% endblock %}

@@ -124,7 +124,7 @@ def alerts(request):
         if key == "all":
             return redirect("dashboard:alerts")
         row = wanted[0]
-        if row["route"] == "notifications:detail":
+        if row["route"] in ("notifications:detail", "dashboard:request_detail"):
             return redirect(row["route"], pk=row["anchor"])
         return redirect(reverse(row["route"]) + ("#" + row["anchor"] if row["anchor"] else ""))
     unread = sum(not row["read"] for row in rows)

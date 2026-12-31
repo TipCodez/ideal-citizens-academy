@@ -3,6 +3,7 @@
 {% block page_title %}My attendance{% endblock %}
 {% block study %}
 {% include "dashboard/term_filter.html" %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}?category=attendance">Request a correction</a>
 <section class="ica-card p-5">
   <h2 class="text-xl font-semibold">Attendance · {{ rate }}</h2>
   <p class="text-sm mt-2 text-slate-600">Late arrivals count as attended. Excused and unmarked days are excluded.</p>

@@ -3,6 +3,7 @@
 {% block page_title %}Notifications{% endblock %}
 {% block study %}
 <div class="flex flex-wrap gap-3 items-center">
+  <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:security' %}#preferences">Preferences</a>
   <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:alerts' %}">Recent</a>
   <a class="ica-btn ica-btn-ghost" href="?filter=unread">Unread ({{ unread }})</a>
   {% if unread %}<form method="post">{% csrf_token %}<input type="hidden" name="key" value="all"><button class="ica-btn ica-btn-primary">Mark all as read</button></form>{% endif %}

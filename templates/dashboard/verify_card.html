@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify student ID</title>
+  <style>
+    body {background:#f1f5f9;color:#102e49;font:1rem/1.6 system-ui,sans-serif;margin:0;padding:1rem}
+    main {max-width:26rem;margin:8vh auto;padding:1.5rem;background:white;border-radius:1rem;overflow-wrap:anywhere}
+    h1 {font-size:1.5rem} strong {color:#065f46}
+  </style>
+</head>
+<body><main>
+  <p>Student ID verification</p>
+  {% if school %}
+    <h1>{{ school }}</h1>
+    <strong>Valid card</strong>
+    <p>Card {{ card_number }} · Valid until {{ expiry|date:"j F Y" }}</p>
+    <p>Compare these details with the card and check the photograph against the holder.</p>
+  {% else %}
+    <h1>Card not valid</h1>
+    <p>This card could not be verified. Contact the school office.</p>
+  {% endif %}
+</main></body>
+</html>

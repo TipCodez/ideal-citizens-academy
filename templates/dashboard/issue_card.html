@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Issue student ID{% endblock %}
+{% block page_title %}Student ID{% endblock %}
+{% block page_subtitle %}{{ student.school.name }}{% endblock %}
+{% block content %}
+<div class="ica-study mx-auto max-w-xl space-y-5">
+  <a class="ica-btn ica-btn-ghost" href="{% url 'students:student_detail' student.pk %}">Back to student</a>
+  <section class="ica-card p-5 space-y-3">
+    <h2 class="font-display text-lg font-semibold">{{ student.full_name }}</h2>
+    <p>Index: {{ student.index_number|default:"Not assigned" }} · {{ student.campus.name }}</p>
+    {% if card %}
+      <img src="data:image/jpeg;base64,{{ portrait }}" width="96" height="120" alt="Issued ID portrait" class="rounded-lg">
+      <p>{% if card.valid %}Active through {{ card.valid_until|date:"j F Y" }}{% else %}Inactive{% endif %}</p>
+      {% if not card.revoked_at %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="revoke"><input type="hidden" name="revision" value="{{ card.token }}">
+          <button class="ica-btn ica-btn-ghost text-red-800">Revoke this card</button>
+        </form>
+      {% endif %}
+    {% else %}<p>No card issued yet.</p>{% endif %}
+  </section>
+  {% if eligible %}
+  <form enctype="multipart/form-data" method="post" class="ica-card p-5 space-y-4">
+    {% csrf_token %}<input type="hidden" name="action" value="issue">
+    <input type="hidden" name="revision" value="{% if card %}{{ card.token }}{% else %}new{% endif %}">
+    <h2 class="text-lg font-semibold">{% if card %}Replace student ID{% else %}Issue student ID{% endif %}</h2>
+    <p class="text-sm text-slate-600">Issuing a new card invalidates the old QR code immediately.</p>
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <button class="ica-btn ica-btn-primary">Issue verified ID</button>
+  </form>
+  {% else %}<p>An active student, current class and index number are required to issue an ID.</p>{% endif %}
+</div>
+{% endblock %}
