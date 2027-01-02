@@ -3,7 +3,6 @@ from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
 
-from apps.academics.models import HomeworkAssignment
 from apps.assessments.models import Assessment, ReportCard
 from apps.assessments.positions import class_position
 from apps.students.models import Enrollment, Student, StudentPortrait
@@ -76,12 +75,13 @@ def student_context(user, year):
 
     enrollment = current_class(student)
     lessons = list(learning.lessons_for(enrollment))
-    homework = HomeworkAssignment.objects.none()
+    homework = []
     if enrollment:
-        homework = learning.assignments(student).filter(
-            term__academic_year=enrollment.academic_year, term__status="active",
-            status="published", due_at__gte=timezone.now(),
+        now = timezone.now()
+        jobs = learning.assignments(student).filter(
+            term__academic_year=enrollment.academic_year, term__status="active", status="published",
         ).order_by("due_at")
+        homework = [task for task in jobs if learning.needs_work(task, now)]
 
     scores, reports = published_results(student)
     recent = list(reports[:3])

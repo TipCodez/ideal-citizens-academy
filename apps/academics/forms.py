@@ -142,7 +142,7 @@ class HomeworkAssignmentForm(forms.ModelForm):
         model = HomeworkAssignment
         fields = [
             "school", "term", "classroom", "subject", "teacher", "title",
-            "instructions", "assigned_on", "due_at", "attachment",
+            "instructions", "assigned_on", "due_at", "attachment", "online_submission",
         ]
         widgets = {
             "school": forms.Select(attrs={"class": TEXT}),

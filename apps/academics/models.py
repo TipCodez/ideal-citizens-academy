@@ -240,6 +240,10 @@ class HomeworkAssignment(TimeStampedModel):
     assigned_on = models.DateField()
     due_at = models.DateTimeField()
     attachment = models.FileField(upload_to="homework/%Y/%m/", blank=True, null=True)
+    online_submission = models.BooleanField(
+        default=False, verbose_name="Accept online submissions",
+        help_text="Students can submit text or a photo by the deadline. Returned work can be revised until you close the assignment.",
+    )
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     published_by = models.ForeignKey(
         "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="published_homework_assignments"
@@ -290,6 +294,41 @@ class HomeworkAssignment(TimeStampedModel):
                 errors["teacher"] = "Teacher is not assigned to this class and subject for the academic year."
         if errors:
             raise ValidationError(errors)
+
+
+class HomeworkAttempt(TimeStampedModel):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SUBMITTED = "submitted", "Submitted"
+        RETURNED = "returned", "Revision requested"
+        REVIEWED = "reviewed", "Reviewed"
+
+    homework = models.ForeignKey(HomeworkAssignment, on_delete=models.PROTECT, related_name="attempts")
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="homework_attempts")
+    number = models.PositiveIntegerField(default=1)
+    answer = models.TextField(blank=True, max_length=10000)
+    photo = models.BinaryField(null=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    submitted_at = models.DateTimeField(null=True)
+    feedback = models.TextField(blank=True, max_length=2000)
+    reviewed_at = models.DateTimeField(null=True)
+    reviewed_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["homework", "student", "number"], name="unique_homework_attempt"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status="draft", submitted_at__isnull=True, reviewed_at__isnull=True)
+                    | models.Q(status="submitted", submitted_at__isnull=False, reviewed_at__isnull=True)
+                    | models.Q(status__in=["returned", "reviewed"], submitted_at__isnull=False, reviewed_at__isnull=False)
+                ), name="homework_attempt_timestamps",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Homework {self.homework_id}, submission {self.pk}"
 
 
 class GradeScale(TimeStampedModel):

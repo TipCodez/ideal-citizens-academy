@@ -3,8 +3,8 @@
 {% block page_title %}Homework{% endblock %}
 {% block study %}
 {% include "dashboard/term_filter.html" %}
-<h2 class="font-semibold text-lg">Upcoming</h2>
-{% for task in upcoming %}{% include "dashboard/task.html" %}{% empty %}<p>No upcoming assignments.</p>{% endfor %}
-<h2 class="font-semibold text-lg">Past and closed</h2>
-{% for task in past %}{% include "dashboard/task.html" %}{% empty %}<p>No past assignments for this period.</p>{% endfor %}
+<h2 class="font-semibold text-lg">To do</h2>
+{% for task in upcoming %}{% include "dashboard/task.html" %}{% empty %}<p>No homework waiting for you.</p>{% endfor %}
+<h2 class="font-semibold text-lg">Submitted and past homework</h2>
+{% for task in past %}{% include "dashboard/task.html" %}{% empty %}<p>No submissions or past assignments for this period.</p>{% endfor %}
 {% endblock %}

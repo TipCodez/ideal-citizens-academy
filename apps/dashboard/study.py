@@ -82,9 +82,11 @@ def study(request, section):
         choices, term = selected_term(request, learner)
         if term:
             jobs = jobs.filter(term=term)
-        data.update(terms=choices, selected=term,
-                    upcoming=jobs.filter(status="published", due_at__gte=now).order_by("due_at"),
-                    past=jobs.exclude(status="published", due_at__gte=now).order_by("-due_at"))
+        upcoming, past = [], []
+        for task in jobs.order_by("due_at", "pk"):
+            task.needs_work = learning.needs_work(task, now)
+            (upcoming if task.needs_work else past).append(task)
+        data.update(terms=choices, selected=term, upcoming=upcoming, past=past[::-1])
     elif section == "timetable":
         lessons = list(learning.lessons_for(enrollment))
         data.update(lessons=lessons, daily=learning.day_plan(lessons))
@@ -130,7 +132,7 @@ def alerts(request):
         if key == "all":
             return redirect("dashboard:alerts")
         row = wanted[0]
-        if row["route"] in ("notifications:detail", "dashboard:request_detail"):
+        if row["route"] in ("notifications:detail", "dashboard:request_detail", "dashboard:homework_work"):
             return redirect(row["route"], pk=row["anchor"])
         return redirect(reverse(row["route"]) + ("#" + row["anchor"] if row["anchor"] else ""))
     unread = sum(not row["read"] for row in rows)

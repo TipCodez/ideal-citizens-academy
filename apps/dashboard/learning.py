@@ -2,10 +2,10 @@
 from collections import Counter
 from datetime import timedelta
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from apps.academics.models import HomeworkAssignment, Term, TimetableEntry
+from apps.academics.models import HomeworkAssignment, HomeworkAttempt, Term, TimetableEntry
 from apps.notifications.models import Notice
 from apps.students.models import Enrollment
 
@@ -22,6 +22,7 @@ def terms(student):
 
 
 def assignments(student):
+    attempts = HomeworkAttempt.objects.filter(student=student, homework_id=OuterRef("pk"))
     roster = Enrollment.objects.filter(
         student=student, classroom_id=OuterRef("classroom_id"),
         academic_year_id=OuterRef("term__academic_year_id"), status__in=["active", "completed"],
@@ -29,9 +30,24 @@ def assignments(student):
     )
     return HomeworkAssignment.objects.filter(
         Exists(roster), school_id=student.school_id, classroom__campus_id=student.campus_id,
+        classroom__school_id=student.school_id,
         term__academic_year__school_id=student.school_id, subject__school_id=student.school_id,
         status__in=["published", "closed"], assigned_on__lte=timezone.localdate(),
-    ).select_related("subject", "term__academic_year", "teacher")
+    ).annotate(
+        work_status=Subquery(attempts.values("status")[:1]),
+        work_number=Subquery(attempts.values("number")[:1]),
+        enrolled=Exists(roster.filter(status="active", enrolled_on__lte=timezone.localdate())),
+    ).select_related("subject", "term__academic_year", "teacher", "classroom")
+
+
+def needs_work(task, now):
+    if task.status != "published" or not task.enrolled or not task.classroom.is_active:
+        return False
+    if task.term.status != "active" or task.term.academic_year.status != "active":
+        return False
+    if task.work_status in ("submitted", "reviewed"):
+        return False
+    return task.due_at >= now or task.work_status == "returned" or (task.work_number or 0) > 1
 
 
 def lessons_for(enrollment):
@@ -124,7 +140,7 @@ def alert_rows(student):
     prefs = getattr(student.user, "student_preferences", None) or StudentPreferences()
     muted = set()
     if not prefs.show_learning:
-        muted.update(["task", "due", "lesson"])
+        muted.update(["task", "due", "lesson", "feedback"])
     if not prefs.show_attendance:
         muted.add("attendance")
     if not prefs.show_payments:
@@ -148,9 +164,16 @@ def alert_rows(student):
         add("id", card, card.updated_at, "Student ID status updated", "dashboard:card")
     for notice in notices(student)[:60]:
         add("notice", notice, notice.published_at, notice.title, "notifications:detail", notice.pk)
-    for task in assignments(student).order_by("-updated_at")[:50]:
+    visible = assignments(student)
+    for review in HomeworkAttempt.objects.filter(
+        student=student, homework__in=visible.filter(online_submission=True), reviewed_at__isnull=False,
+    ).select_related("homework").defer("photo").order_by("-reviewed_at")[:30]:
+        add("feedback", review, review.reviewed_at,
+            f"{review.get_status_display()}: {review.homework.title} (attempt {review.number})",
+            "dashboard:homework_work", review.homework_id)
+    for task in visible.order_by("-updated_at")[:50]:
         add("task", task, task.updated_at, f"Homework: {task.title}", "dashboard:homework", f"task-{task.pk}")
-        if task.status == "published" and now <= task.due_at <= now + timedelta(days=1):
+        if needs_work(task, now) and now <= task.due_at <= now + timedelta(days=1):
             add("due", task, task.due_at - timedelta(days=1), f"Due soon: {task.title}",
                 "dashboard:homework", f"task-{task.pk}")
     for item in programme(student).order_by("-published_at")[:40]:

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Homework submissions{% endblock %}
+{% block page_title %}Submissions{% endblock %}
+{% block page_subtitle %}{{ task.classroom.name }} · {{ task.subject.name }}{% endblock %}
+{% block content %}
+<div class="ica-study mx-auto max-w-3xl space-y-4">
+  <a class="ica-btn ica-btn-ghost" href="{% url 'academics:homework_detail' task.pk %}">Back to assignment</a>
+  <section class="ica-card p-5 space-y-3">
+    <h2 class="text-xl font-semibold">{{ task.title }}</h2>
+    <p>Due {{ task.due_at|date:"j M Y, H:i" }} · {{ waiting }} awaiting review</p>
+    <form method="get" class="flex flex-wrap items-end gap-3">
+      <div class="flex-1 min-w-[150px]">
+        <label class="ica-label" for="filter">Submission status</label>
+        <select id="filter" name="filter" class="ica-input">
+          <option value="">All students</option>
+          {% for key, label in options %}<option value="{{ key }}" {% if request.GET.filter == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="ica-btn ica-btn-primary min-h-[44px]">Filter</button>
+    </form>
+  </section>
+  {% for pupil in page %}
+  <article class="ica-card p-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h3 class="font-semibold">{{ pupil.full_name }} · {{ pupil.index_number }}</h3>
+      <p class="text-sm text-slate-600">
+        {% if pupil.state == 'returned' %}Revision requested{% elif pupil.state == 'reviewed' %}Reviewed{% elif pupil.state %}Awaiting review{% else %}Not submitted{% endif %}
+        {% if pupil.sent %} · {{ pupil.sent|date:"j M, H:i" }}{% endif %}
+      </p>
+    </div>
+    {% if pupil.state %}<a class="ica-btn ica-btn-ghost min-h-[44px]" href="{% url 'academics:review' task.pk pupil.pk %}">{% if pupil.state == "submitted" %}Review{% else %}View work{% endif %}<span class="sr-only"> for {{ pupil.full_name }}</span></a>{% endif %}
+  </article>
+  {% empty %}<p class="ica-card p-5">No students match this view.</p>{% endfor %}
+  {% include "dashboard/pages.html" %}
+</div>
+{% endblock %}

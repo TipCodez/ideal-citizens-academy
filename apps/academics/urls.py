@@ -1,4 +1,5 @@
 from django.urls import path
+from apps.dashboard import homework
 
 from . import views
 
@@ -34,6 +35,8 @@ urlpatterns = [
     path("timetable/<int:pk>/edit/", views.timetable_edit, name="timetable_edit"),
 
     path("homework/", views.homework_list, name="homework_list"),
+    path("homework/<int:pk>/submissions/", homework.submissions, name="submissions"),
+    path("homework/<int:pk>/submissions/<int:student_id>/", homework.review, name="review"),
     path("homework/new/", views.homework_create, name="homework_create"),
     path("homework/<int:pk>/", views.homework_detail, name="homework_detail"),
     path("homework/<int:pk>/edit/", views.homework_edit, name="homework_edit"),

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import cards, documents, portal, schedule, security, study, support, views
+from . import cards, documents, homework, portal, schedule, security, study, support, views
 from .departments import update_task
 
 app_name = "dashboard"
@@ -8,6 +8,8 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.home, name="home"),
     path("my/profile/", portal.profile, name="personal"),
+    path("my/homework/<int:pk>/", homework.work, name="homework_work"),
+    path("homework/<int:pk>/photo/<int:attempt_id>/", homework.photo, name="homework_photo"),
     path("my/check-access/", portal.check_access, name="check_access"),
     path("my/card/", cards.identity, name="card"),
     path("my/card.pdf", cards.identity, {"download": True}, name="card_pdf"),

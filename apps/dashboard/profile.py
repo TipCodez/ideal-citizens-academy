@@ -16,7 +16,7 @@ from apps.audit.utils import log_action
 from apps.students.models import EmailChange, StudentPortrait
 
 
-def clean_portrait(upload):
+def clean_portrait(upload, *, max_side=512):
     if not upload:
         return
     if upload.size > 3 * 1024 * 1024:
@@ -25,7 +25,7 @@ def clean_portrait(upload):
         with Image.open(upload, formats=["JPEG", "PNG", "WEBP"]) as image:
             if image.width * image.height > 16_000_000:
                 raise forms.ValidationError("Select a picture under 16 megapixels.")
-            image.thumbnail((512, 512))
+            image.thumbnail((max_side, max_side))
             portrait = ImageOps.exif_transpose(image).convert("RGB")
             output = BytesIO()
             portrait.save(output, "JPEG", quality=85)

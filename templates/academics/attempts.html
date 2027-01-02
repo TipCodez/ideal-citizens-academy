@@ -1,0 +1,17 @@
+{% for item in history %}
+<article class="ica-card p-5 space-y-3 break-words">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold text-lg">Attempt {{ item.number }}</h2>
+    <span class="ica-badge ica-badge-info">{{ item.get_status_display }}</span>
+  </div>
+  <p class="text-sm text-slate-600">Receipt #{{ item.pk }} · Submitted {{ item.submitted_at|date:"j M Y, H:i T" }}</p>
+  {% if item.feedback %}
+    <div class="rounded-xl bg-sky-50 p-4">
+      <h3 class="font-semibold">Teacher feedback · {{ item.reviewed_at|date:"j M, H:i" }}</h3>
+      <p class="mt-2">{{ item.feedback|linebreaksbr }}</p>
+    </div>
+  {% endif %}
+  {% if item.answer %}<p>{{ item.answer|linebreaksbr }}</p>{% endif %}
+  {% if item.has_photo %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:homework_photo' task.pk item.pk %}">View submitted photo</a>{% endif %}
+</article>
+{% endfor %}

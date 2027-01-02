@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.audit.utils import log_action
+from apps.dashboard.homework import may_review
 from apps.accounts.permissions import ACADEMIC_MANAGEMENT_ROLES, role_required
 
 from .forms import AcademicYearForm, ClassRoomForm, EducationLevelForm, HomeworkAssignmentForm, SubjectForm, TeacherAssignmentForm, TermForm, TimetableEntryForm
@@ -319,7 +320,8 @@ def homework_detail(request, pk):
     return render(
         request,
         "academics/homework_detail.html",
-        {"homework": homework, "can_manage": _can_manage_homework(request, homework)},
+        {"homework": homework, "can_manage": _can_manage_homework(request, homework),
+         "can_review": may_review(request.user, homework)},
     )
 
 

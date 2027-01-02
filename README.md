@@ -224,6 +224,22 @@ before starting the updated service. No new mail credentials are needed.
   or term-specific statements and individual receipt PDFs. Downloads check
   the active learner and source record on each request.
 
+### Online homework and feedback
+
+Apply the academics migration with `python manage.py migrate --noinput`.
+Existing assignments stay offline. On a new or draft assignment, tick
+**Accept online submissions** and publish. Students open **Academics →
+Homework → Open my work**, enter text or one photo (JPEG, PNG or WebP up
+to 3 MB), then save privately or submit. A numbered receipt confirms submission.
+The school stores re-encoded photos in the database, not in public media.
+
+The assigned teacher opens **Homework → View homework → View submissions**.
+Filter by status, review submitted attempts and send feedback. Returning work
+permits another attempt after the original deadline until the assignment,
+term or academic year closes. Closing stops revisions but still allows final
+feedback. Reviews appear in the student's homework history and, if learning
+alerts are enabled, Notifications. Feedback does not change published grades.
+
 ### Student self-service
 
 Run `python manage.py migrate --noinput` before serving the updated app.

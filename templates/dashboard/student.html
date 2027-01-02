@@ -15,6 +15,7 @@
           <span class="block text-sm font-normal text-slate-600">{{ item.subject.name }} · Due {{ item.due_at|date:"D j M, H:i" }}</span>
         </summary>
         <p class="text-sm leading-6 text-slate-700">{{ item.instructions|linebreaksbr }}</p>
+        {% if item.online_submission %}<a class="ica-btn ica-btn-primary min-h-[44px] mt-3" href="{% url 'dashboard:homework_work' item.pk %}">Open my work</a>{% endif %}
         {% if item.attachment %}<a class="ica-btn ica-btn-ghost mt-3" href="{{ item.attachment.url }}">Open attachment</a>{% endif %}
       </details>
       {% empty %}<p class="py-3 text-sm text-slate-600">No upcoming homework for this term.</p>{% endfor %}

@@ -7,7 +7,7 @@
   <section class="ica-card p-5">
     <h2 class="text-lg font-semibold">Coming up</h2>
     {% for task in homework|slice:":2" %}
-      <a class="block py-3 border-b text-blue-900" href="{% url 'dashboard:homework' %}#task-{{ task.pk }}">{{ task.title }} · Due {{ task.due_at|date:"D j M, H:i" }}</a>
+      <a class="block py-3 border-b text-blue-900" href="{% if task.online_submission %}{% url 'dashboard:homework_work' task.pk %}{% else %}{% url 'dashboard:homework' %}#task-{{ task.pk }}{% endif %}">{{ task.title }} · {% if task.work_status == 'returned' or task.work_number > 1 %}Revision requested{% else %}Due {{ task.due_at|date:"D j M, H:i" }}{% endif %}</a>
     {% endfor %}
     {% for item in upcoming %}<a class="block py-3 border-b text-blue-900" href="{% if item.kind == 'exam' %}{% url 'dashboard:exams' %}{% else %}{% url 'dashboard:calendar' %}{% endif %}">{{ item.get_kind_display }} · {{ item.title }} · {{ item.starts|date:"j M, H:i" }}</a>{% endfor %}
     {% for item in events %}<a class="block py-3 border-b text-blue-900" href="{% url 'notifications:detail' item.pk %}">{{ item.title }} · {{ item.event_at|date:"j M, H:i" }}</a>{% endfor %}

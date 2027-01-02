@@ -1,0 +1,42 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block page_title %}My homework{% endblock %}
+{% block study %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:homework' %}#task-{{ task.pk }}">Back to homework</a>
+<section class="ica-card p-5 space-y-3 break-words">
+  <p class="text-sm text-slate-600">{{ task.subject.name }} · {{ task.teacher }}</p>
+  <h2 class="font-semibold text-xl">{{ task.title }}</h2>
+  <p class="font-medium">Due {{ task.due_at|date:"D j M Y, H:i T" }}</p>
+  <p>{{ task.instructions|linebreaksbr }}</p>
+  {% if task.attachment %}<a class="ica-btn ica-btn-ghost" href="{{ task.attachment.url }}">Open attachment</a>{% endif %}
+</section>
+{% if revising %}{% include "academics/attempts.html" %}{% endif %}
+{% if editable %}
+<form method="post" enctype="multipart/form-data" class="ica-card p-5 space-y-4">
+  {% csrf_token %}{{ form.revision }}
+  <h2 class="font-semibold text-lg">{% if revising %}Revise your work{% else %}Your work{% endif %}</h2>
+  {% if revising %}<p>Submit a revision before your teacher closes the homework. Attach a new photo if needed.</p>{% endif %}
+  {% if draft %}<p class="text-sm text-slate-600">Draft saved {{ draft.updated_at|date:"j M, H:i" }}. Only you can see this draft.</p>{% endif %}
+  <p>Type your answer, attach a photo, or do both. Once submitted, you can only make changes if your teacher returns it.</p>
+  {% include "partials/field.html" with field=form.answer %}
+  {% if draft.photo %}
+    <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:homework_photo' task.pk draft.pk %}">View saved photo</a>
+    <label class="flex items-center gap-2 min-h-[44px]">{{ form.remove_photo }} Remove saved photo</label>
+  {% endif %}
+  {% include "partials/field.html" with field=form.photo %}
+  <div class="flex flex-wrap gap-3">
+    <button type="submit" name="action" value="save" class="ica-btn ica-btn-ghost min-h-[44px]">Save draft</button>
+    <button type="submit" name="action" value="submit" class="ica-btn ica-btn-primary min-h-[44px]">Submit homework</button>
+  </div>
+</form>
+{% elif not latest or draft or latest.status == "returned" %}
+<section class="ica-card p-5 space-y-3">
+  <h2 class="font-semibold">Submissions are closed</h2>
+  <p>Contact your teacher if you need help with the deadline.</p>
+  {% if draft %}<p>Unsubmitted draft · {{ draft.updated_at|date:"j M, H:i" }}</p><p>{{ draft.answer|linebreaksbr }}</p>
+    {% if draft.photo %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:homework_photo' task.pk draft.pk %}">View draft photo</a>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% if not revising %}{% include "academics/attempts.html" %}{% endif %}
+{% endblock %}

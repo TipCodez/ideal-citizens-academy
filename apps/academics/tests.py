@@ -178,6 +178,7 @@ class TimetableAndHomeworkTests(TestCase):
                 "subject": self.subject.pk,
                 "teacher": self.teacher.pk,
                 "title": "Fractions practice",
+                "online_submission": "on",
                 "instructions": "Complete exercises 1 to 10 and show your working.",
                 "assigned_on": "2026-08-02",
                 "due_at": "2026-08-05T17:00",
@@ -186,6 +187,7 @@ class TimetableAndHomeworkTests(TestCase):
         self.assertEqual(response.status_code, 302)
         homework = HomeworkAssignment.objects.get()
         self.assertEqual(homework.status, HomeworkAssignment.Status.DRAFT)
+        self.assertTrue(homework.online_submission)
 
         response = self.client.post(reverse("academics:homework_publish", args=[homework.pk]))
         self.assertEqual(response.status_code, 302)

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Review homework{% endblock %}
+{% block page_title %}{{ pupil.full_name }}{% endblock %}
+{% block page_subtitle %}{{ task.title }} · {{ task.classroom.name }}{% endblock %}
+{% block content %}
+<div class="ica-study mx-auto max-w-3xl space-y-4">
+  <a class="ica-btn ica-btn-ghost" href="{% url 'academics:submissions' task.pk %}">All submissions</a>
+  {% include "academics/attempts.html" %}
+  {% if latest.status == 'submitted' %}
+  <form method="post" class="ica-card p-5 space-y-4">
+    {% csrf_token %}{{ form.attempt }}
+    <h2 class="text-lg font-semibold">Review attempt {{ latest.number }}</h2>
+    {% include "partials/field.html" with field=form.feedback %}
+    <p class="text-sm text-slate-600">Feedback is shared immediately. It does not change exam results.</p>
+    {% if can_return %}<p class="text-sm text-slate-600">Returning the work lets the student resubmit until you close the assignment.</p>{% endif %}
+    <div class="flex flex-wrap gap-3">
+      {% if can_return %}<button class="ica-btn ica-btn-ghost min-h-[44px]" name="action" value="returned">Return for revision</button>{% endif %}
+      <button class="ica-btn ica-btn-primary min-h-[44px]" name="action" value="reviewed">Mark reviewed</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
