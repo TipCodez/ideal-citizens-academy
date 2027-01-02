@@ -535,6 +535,15 @@ select.ica-input { appearance: none; background-image: url("data:image/svg+xml;u
 .ica-study :focus-visible { outline: 3px solid #1768B3; outline-offset: 2px; }
 .ica-study progress { accent-color: #1768B3; }
 .ica-study .errorlist { color: #991b1b; }
+.ica-study :is(article, section, form, .ica-input, .ica-study-link, .grid > *) { min-width: 0; }
+.ica-study .ica-input { font-size: 1rem; min-height: 44px; max-width: 100%; }
+.ica-study summary { min-height: 44px; }
+.ica-study :target { scroll-margin-block: 7rem; }
+.ica-study .ica-btn { white-space: normal; max-width: 100%; }
+@media (max-width: 480px) {
+  .ica-study .ica-btn { width: 100%; justify-content: center; }
+  .ica-study form > .flex-1 { flex-basis: 100%; }
+}
 @media (max-width: 360px) {
   .ica-bottom-nav:not(:has(a[href*="/my/academics/"])) > a { font-size: 9px !important; }
 }

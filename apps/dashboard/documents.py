@@ -96,6 +96,15 @@ def download(request, kind, pk=None):
             f"Published by {report.published_by or 'School leadership'} on "
             f"{timezone.localdate(report.published_at) if report.published_at else 'record'}",
         ]))
+    elif kind == "transcript":
+        name = "Academic transcript | Unofficial student copy"
+        for report in published_results(learner)[1].reverse():
+            rows = [("Subject", "Average", "Grade", "Remark")]
+            rows.extend((r.subject.name, f"{r.average_percentage}%", r.grade or "—", r.remark)
+                        for r in report.subject_results.all())
+            average = report.overall_average
+            rows.append(("Term average", f"{average}%" if average is not None else "No marks", "", ""))
+            groups.append((f"{report.term} | {report.classroom.name}", rows))
     elif kind == "receipt":
         payment = get_object_or_404(Payment.objects.select_related("invoice__term__academic_year").exclude(
             invoice__status="void"), pk=pk, school=learner.school, invoice__school=learner.school,

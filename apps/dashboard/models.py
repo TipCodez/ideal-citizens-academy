@@ -179,6 +179,55 @@ class StudentPreferences(models.Model):
     show_payments = models.BooleanField(default=True)
 
 
+class LearningResource(TimeStampedModel):
+    class Kind(models.TextChoices):
+        NOTES = "notes", "Lesson notes"
+        PAPER = "paper", "Past questions"
+        REVISION = "revision", "Revision exercise"
+        MATERIAL = "material", "Study material"
+
+    school = models.ForeignKey("organisations.School", on_delete=models.CASCADE)
+    classroom = models.ForeignKey("academics.ClassRoom", on_delete=models.PROTECT)
+    subject = models.ForeignKey("academics.Subject", on_delete=models.PROTECT)
+    term = models.ForeignKey("academics.Term", on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    title = models.CharField(max_length=150)
+    body = models.TextField(max_length=12000, blank=True)
+    solution = models.TextField(max_length=6000, blank=True)
+    attachment = models.BinaryField(null=True)
+    extension = models.CharField(max_length=3, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-published_at", "-pk"]
+        indexes = [models.Index(fields=["school", "classroom", "published_at"])]
+
+
+class StudyPlan(TimeStampedModel):
+    student = models.ForeignKey("students.Student", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120)
+    notes = models.TextField(max_length=1000, blank=True)
+    starts = models.DateTimeField()
+    minutes = models.PositiveSmallIntegerField(
+        choices=[(0, "At start"), (15, "15 minutes before"), (60, "1 hour before"), (1440, "1 day before")],
+        default=15,
+    )
+    remind_at = models.DateTimeField()
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["starts", "pk"]
+        indexes = [models.Index(fields=["student", "completed_at", "remind_at"])]
+
+
+class Clearance(TimeStampedModel):
+    enrollment = models.OneToOneField("students.Enrollment", on_delete=models.CASCADE)
+    status = models.CharField(max_length=10, choices=[
+        ("pending", "Pending review"), ("hold", "On hold"), ("cleared", "Cleared"),
+    ], default="pending")
+    note = models.TextField(max_length=500, blank=True)
+
+
 class DepartmentTask(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     school = models.ForeignKey("organisations.School", on_delete=models.CASCADE)

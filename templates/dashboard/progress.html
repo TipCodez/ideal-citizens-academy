@@ -2,6 +2,28 @@
 {% block title %}My progress{% endblock %}
 {% block page_title %}My progress{% endblock %}
 {% block study %}
+{% if cards %}
+<a class="ica-btn ica-btn-primary" href="{% url 'dashboard:transcript_pdf' %}">Download transcript PDF</a>
+<p class="text-sm text-slate-600">Unofficial student copy · All published term reports</p>
+{% endif %}
+{% if subjects %}
+<section class="ica-card p-5 space-y-3" id="trends">
+  <h2 class="font-semibold text-lg">Subject history</h2>
+  <form action="#trends" class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0 flex-1">
+      <label class="ica-label" for="subject">Choose a subject</label>
+      <select class="ica-input" name="subject" id="subject">
+        {% for key,name in subjects.items %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="ica-btn ica-btn-ghost">Show trend</button>
+  </form>
+  {% for term,mark in history %}
+    <p>{{ term }} · {{ subject_name }}: <strong>{{ mark }}%</strong></p>
+    <progress class="w-full" max="100" value="{{ mark|floatformat:'2u' }}" aria-label="{{ subject_name }} · {{ term }}"></progress>
+  {% endfor %}
+</section>
+{% endif %}
 <section class="ica-card p-5 space-y-4">
   <h2 class="font-semibold text-lg">Term averages and class positions</h2>
   {% for card in cards %}
@@ -30,11 +52,12 @@
   <p class="text-sm text-slate-600">{{ cards.0.term }}{% if cards.1 %} compared with {{ cards.1.term }}. Changes are in percentage points.{% else %} · One published term so far.{% endif %}</p>
   {% for row in changes %}
     <div class="flex flex-wrap justify-between gap-3 pt-3 border-t">
-      <div><strong>{{ row.result.subject.name }}</strong>{% if forloop.first %}<p class="text-sm text-emerald-800">Highest average</p>{% elif forloop.last %}<p class="text-sm text-blue-900">Review next</p>{% endif %}</div>
+      <div><strong>{{ row.result.subject.name }}</strong>{% if row.result.average_percentage == changes.0.result.average_percentage %}<p class="text-sm text-emerald-800">Highest average</p>{% elif forloop.last %}<p class="text-sm text-blue-900">Review next</p>{% endif %}</div>
       <div>{% if row.previous != None %}{{ row.previous }}% → {% endif %}<strong>{{ row.result.average_percentage }}%</strong>
         {% if row.delta != None %}<p class="text-sm text-slate-600">{% if row.delta > 0 %}+{% endif %}{{ row.delta }} points</p>{% endif %}
       </div>
     </div>
+    <progress class="w-full" max="100" value="{{ row.result.average_percentage|floatformat:'2u' }}" aria-label="{{ row.result.subject.name }} · {{ cards.0.term }}"></progress>
   {% endfor %}
 </section>
 {% endif %}

@@ -31,7 +31,7 @@ class PreferencesForm(forms.ModelForm):
             "email_notices": "Email me announcements and events",
             "email_results": "Email me when grades or reports are published",
             "email_support": "Email me when staff reply to requests",
-            "show_learning": "Show homework and timetable alerts",
+            "show_learning": "Show homework, timetable, study reminders and learning material alerts",
             "show_attendance": "Show attendance alerts",
             "show_payments": "Show payment alerts",
         }

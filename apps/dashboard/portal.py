@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.models import User
 from apps.accounts.provisioning import reconcile_login
-from apps.assessments.positions import class_position
+from apps.assessments.positions import set_positions
 from apps.finance.models import Invoice, Payment
 from apps.students.models import EmailChange, StudentPortrait
 
@@ -96,8 +96,7 @@ def results(request):
     scores, reports = published_results(learner)
     page = Paginator(scores, 20).get_page(request.GET.get("page"))
     cards = Paginator(reports, 4).get_page(request.GET.get("reports"))
-    for report in cards:
-        report.position = class_position(report)
+    set_positions(cards)
     return render(request, "dashboard/results.html", {"learner": learner, "scores": page, "reports": cards})
 
 
@@ -111,14 +110,19 @@ def statement(request):
     return render(request, "dashboard/statement.html", statement_data(request, learner))
 
 
-def statement_data(request, learner):
-    invoices = learner.invoices.filter(
+def student_invoices(learner):
+    return learner.invoices.filter(
         school_id=learner.school_id, term__academic_year__school_id=learner.school_id,
         classroom__school_id=learner.school_id,
     ).exclude(status=Invoice.Status.VOID).select_related("term__academic_year", "classroom").prefetch_related(
         "lines", Prefetch("payments", queryset=Payment.objects.filter(school_id=learner.school_id)),
     )
+
+
+def statement_data(request, learner):
     from apps.academics.models import Term
+
+    invoices = student_invoices(learner)
 
     choices = Term.objects.filter(pk__in=invoices.values("term_id")).select_related("academic_year")
     selected = None

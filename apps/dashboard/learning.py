@@ -11,7 +11,23 @@ from apps.students.models import Enrollment
 
 from apps.finance.models import Payment
 
-from .models import ReadAlert, RequestUpdate, ScheduleItem, StudentCard, StudentPreferences
+from .models import LearningResource, ReadAlert, RequestUpdate, ScheduleItem, StudentCard, StudentPreferences, StudyPlan
+
+
+def resources(student):
+    roster = Enrollment.objects.filter(
+        student=student, classroom_id=OuterRef("classroom_id"), status__in=["active", "completed"],
+        academic_year_id=OuterRef("term__academic_year_id"), enrolled_on__lte=timezone.localdate(),
+    )
+    return LearningResource.objects.filter(
+        Exists(roster), school_id=student.school_id, classroom__campus_id=student.campus_id,
+        classroom__school_id=student.school_id, subject__school_id=student.school_id,
+        term__academic_year__school_id=student.school_id, published_at__lte=timezone.now(),
+    ).defer("attachment")
+
+
+def plans(student):
+    return StudyPlan.objects.filter(student=student, created_by_id=student.user_id)
 
 
 def terms(student):
@@ -128,6 +144,9 @@ def calendar_entries(student):
     for task in assignments(student):
         when = timezone.localtime(task.due_at)
         append(when.date(), "Homework", task.title, f"{task.subject.name} · Due {when:%H:%M}")
+    for plan in plans(student).filter(completed_at=None):
+        when = timezone.localtime(plan.starts)
+        append(when.date(), "Study", plan.title, f"{when:%H:%M}")
     return sorted(items, key=lambda row: row["day"])
 
 
@@ -153,6 +172,12 @@ def alert_rows(student):
         rows.append({"key": f"{kind}:{obj.pk}:{stamp.isoformat()}", "when": stamp,
                      "title": title, "route": url, "anchor": anchor})
 
+    if prefs.show_learning:
+        for item in resources(student).only("title", "published_at", "subject__name").select_related("subject")[:30]:
+            add("resource", item, item.published_at, f"{item.subject.name}: {item.title}",
+                "dashboard:resource_detail", item.pk)
+        for plan in plans(student).filter(completed_at=None, remind_at__lte=now).order_by("-remind_at")[:30]:
+            add("study", plan, plan.remind_at, f"Study: {plan.title}", "dashboard:planner", f"plan-{plan.pk}")
     for update in RequestUpdate.objects.filter(
         ticket__student=student, ticket__school_id=student.school_id, ticket__created_by_id=student.user_id,
         staff_reply=True,

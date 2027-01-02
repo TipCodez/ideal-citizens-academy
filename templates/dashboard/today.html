@@ -3,6 +3,7 @@
     <h2 class="text-lg font-semibold">Today · {{ today|date:"D, j M" }}</h2>
     {% include "dashboard/day.html" %}
     <a class="ica-btn ica-btn-ghost mt-2" href="{% url 'dashboard:timetable' %}">Weekly timetable</a>
+    <a class="ica-btn ica-btn-ghost mt-2" href="{% url 'dashboard:planner' %}">Study planner</a>
   </section>
   <section class="ica-card p-5">
     <h2 class="text-lg font-semibold">Coming up</h2>

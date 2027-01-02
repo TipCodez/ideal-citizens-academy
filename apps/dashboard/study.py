@@ -11,10 +11,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.academics.models import GradeScale
+from apps.assessments.positions import set_positions
 
 from . import learning
 from .models import ReadAlert
-from .student import account_only, class_position, current_class, portal_learner, published_results
+from .student import account_only, current_class, portal_learner, published_results
 
 
 def selected_term(request, learner):
@@ -45,11 +46,19 @@ def attendance_history(request, learner):
     return {"terms": choices, "selected": term, **totals, "months": history}
 
 
-def progress(learner):
+def progress(learner, selected=""):
     _, reports = published_results(learner)
     cards = list(reports)
-    for card in cards:
-        card.position = class_position(card)
+    set_positions(cards)
+    subjects = {}
+    series = {}
+    for card in reversed(cards):
+        for result in card.subject_results.all():
+            key = str(result.subject_id)
+            subjects[key] = result.subject.name
+            series.setdefault(key, []).append((card.term, result.average_percentage))
+    if selected not in subjects:
+        selected = next(iter(subjects), "")
     changes = []
     if cards:
         previous = {r.subject_id: r.average_percentage for r in cards[1].subject_results.all()} if len(cards) > 1 else {}
@@ -59,7 +68,9 @@ def progress(learner):
             changes.append({"result": result, "previous": old, "delta": delta})
         changes.sort(key=lambda row: row["result"].average_percentage, reverse=True)
     scales = GradeScale.objects.filter(school_id=learner.school_id).prefetch_related("boundaries")
-    return {"cards": cards, "changes": changes, "scales": scales}
+    return {"cards": cards, "changes": changes, "scales": scales,
+            "subjects": subjects, "selected": selected, "history": series.get(selected, []),
+            "subject_name": subjects.get(selected)}
 
 
 @login_required
@@ -108,7 +119,7 @@ def study(request, section):
         data.update(upcoming=[e for e in entries if e["day"] >= data["today"]],
                     past=[e for e in reversed(entries) if e["day"] < data["today"]])
     elif section == "progress":
-        data.update(progress(learner))
+        data.update(progress(learner, request.GET.get("subject", "")))
     return render(request, f"dashboard/{section}.html", data)
 
 
@@ -132,7 +143,8 @@ def alerts(request):
         if key == "all":
             return redirect("dashboard:alerts")
         row = wanted[0]
-        if row["route"] in ("notifications:detail", "dashboard:request_detail", "dashboard:homework_work"):
+        if row["route"] in ("notifications:detail", "dashboard:request_detail", "dashboard:homework_work",
+                            "dashboard:resource_detail"):
             return redirect(row["route"], pk=row["anchor"])
         return redirect(reverse(row["route"]) + ("#" + row["anchor"] if row["anchor"] else ""))
     unread = sum(not row["read"] for row in rows)

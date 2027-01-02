@@ -1,0 +1,18 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Material draft{% endblock %}
+{% block page_title %}Material draft{% endblock %}
+{% block study %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:resources' %}">All materials</a>
+{% if form.assignment.field.queryset.exists %}
+<form method="post" enctype="multipart/form-data" class="ica-card p-5 space-y-4">
+  {% csrf_token %}
+  {% if item.pk %}<input type="hidden" name="revision" value="{{ item.updated_at.isoformat }}">{% endif %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.name == "upload" and item.extension %}<p>Current attachment: {{ item.extension|upper }}</p>{% endif %}
+    {% include "partials/field.html" %}
+  {% endfor %}
+  <button class="ica-btn ica-btn-primary">Save and preview</button>
+</form>
+{% else %}<p>Ask your school to assign you a class and subject before adding materials.</p>{% endif %}
+{% endblock %}

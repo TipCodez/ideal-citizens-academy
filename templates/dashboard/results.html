@@ -5,6 +5,7 @@
 {% block content %}
 <div class="flex flex-wrap gap-3 mb-4">
   <a class="ica-btn ica-btn-primary" href="{% url 'dashboard:progress' %}">My progress</a>
+  {% if reports %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:transcript_pdf' %}">Download transcript PDF</a>{% endif %}
   <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:exams' %}">Exam timetable</a>
   <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}?category=result">Request a review</a>
 </div>

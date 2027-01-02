@@ -1,0 +1,49 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Study planner{% endblock %}
+{% block page_title %}Study planner{% endblock %}
+{% block study %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:calendar' %}">View calendar</a>
+<div class="grid gap-5 items-start lg:grid-cols-2">
+  <form class="ica-card p-5 space-y-4" method="post">
+    <h2 class="font-semibold text-lg">{% if plan.pk %}Edit session{% else %}Plan a session{% endif %}</h2>
+    <p class="text-sm text-slate-600">Only you can see this plan. Times are in {% now "T" %}. Reminders appear in Notifications when learning alerts are on.</p>
+    {% csrf_token %}
+    {% if plan.pk %}<input type="hidden" name="revision" value="{{ plan.updated_at.isoformat }}">{% endif %}
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <button class="ica-btn ica-btn-primary">Save session</button>
+    {% if plan.pk %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:planner' %}">Cancel</a>{% endif %}
+  </form>
+  <section class="space-y-3">
+    <h2 class="text-lg font-semibold">My sessions</h2>
+    {% for entry in pending %}
+    <article id="plan-{{ entry.pk }}" class="ica-card p-5 space-y-3">
+      <p class="text-sm text-slate-600">{% if entry.starts < now %}<strong class="text-red-800">Overdue · </strong>{% endif %}{{ entry.starts|date:"D j M Y, H:i" }}</p>
+      <h3 class="font-semibold">{{ entry.title }}</h3>
+      {% if entry.notes %}<p>{{ entry.notes|linebreaksbr }}</p>{% endif %}
+      <p class="text-sm text-slate-600">Reminder: {{ entry.get_minutes_display }}</p>
+      <form class="flex flex-wrap gap-2" method="post" action="{% url 'dashboard:plan_edit' entry.pk %}">
+        {% csrf_token %}<input type="hidden" name="revision" value="{{ entry.updated_at.isoformat }}">
+        <button class="ica-btn ica-btn-primary" name="action" value="done">Mark done</button>
+        <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:plan_edit' entry.pk %}">Edit</a>
+        <details><summary class="cursor-pointer py-3">Remove</summary>
+          <button class="ica-btn ica-btn-ghost" name="action" value="remove">Confirm removal</button>
+        </details>
+      </form>
+    </article>
+    {% empty %}<p>No planned sessions. Add a goal to get started.</p>{% endfor %}
+    {% if done %}
+    <details class="ica-card p-5">
+      <summary class="cursor-pointer py-3 font-semibold">Completed ({{ done|length }})</summary>
+      {% for entry in done %}
+      <form class="flex flex-wrap gap-3 items-center py-2" method="post" action="{% url 'dashboard:plan_edit' entry.pk %}">
+        {% csrf_token %}<input type="hidden" name="revision" value="{{ entry.updated_at.isoformat }}">
+        <span>{{ entry.title }} · {{ entry.completed_at|date:"j M Y" }}</span>
+        <button class="ica-btn ica-btn-ghost" name="action" value="reopen">Reopen</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

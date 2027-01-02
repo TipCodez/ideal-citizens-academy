@@ -1,0 +1,47 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Learning materials{% endblock %}
+{% block page_title %}Learning materials{% endblock %}
+{% block study %}
+{% if not learner %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <p>Preview a draft before sharing it with your class.</p>
+  <a class="ica-btn ica-btn-primary" href="{% url 'dashboard:resource_new' %}">Add material</a>
+</div>
+{% endif %}
+<form class="ica-card p-5 grid gap-4 sm:grid-cols-2" role="search">
+  <div><label class="ica-label" for="subject">Subject</label>
+    <select id="subject" class="ica-input" name="subject"><option value="">All subjects</option>
+      {% for key,name in subjects %}<option value="{{ key }}" {% if key|stringformat:"s" == subject %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="ica-label" for="kind">Material type</label>
+    <select id="kind" class="ica-input" name="kind"><option value="">All types</option>
+      {% for key,name in kinds %}<option value="{{ key }}" {% if key == kind %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label for="q" class="ica-label">Search titles and notes</label><input class="ica-input" id="q" name="q" type="search" maxlength="100" value="{{ query }}"></div>
+  <div class="flex flex-wrap items-end gap-2">
+    <button class="ica-btn ica-btn-primary">Search</button>
+    <a href="{% url 'dashboard:resources' %}" class="ica-btn ica-btn-ghost">Clear filters</a>
+  </div>
+</form>
+<div class="grid gap-4 sm:grid-cols-2">
+  {% for item in page %}
+  <a class="ica-study-link" href="{% url 'dashboard:resource_detail' item.pk %}">
+    <span>{{ item.subject.name }} · {{ item.get_kind_display }}</span>
+    <h2 class="text-lg mt-2">{{ item.title }}</h2>
+    <span>{{ item.classroom }} · {{ item.term }}</span>
+    <span>{% if item.published_at %}Published {{ item.published_at|date:"j M Y" }}{% else %}Draft · Not shared{% endif %} · {{ item.extension|default:"Text"|upper }}</span>
+  </a>
+  {% empty %}
+    <p>{% if query or kind or subject %}No matching materials. Try clearing the filters.{% elif learner %}Materials will appear when your teachers publish them.{% else %}Add your first lesson notes, past paper or revision exercise.{% endif %}</p>
+  {% endfor %}
+</div>
+{% if page.has_other_pages %}
+<nav class="flex flex-wrap gap-3 items-center" aria-label="Learning materials">
+  {% if page.has_previous %}<a class="ica-btn ica-btn-ghost" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+  Page {{ page.number }} of {{ page.paginator.num_pages }}
+  {% if page.has_next %}<a class="ica-btn ica-btn-ghost" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

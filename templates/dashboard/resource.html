@@ -1,0 +1,29 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block page_title %}Learning materials{% endblock %}
+{% block study %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:resources' %}">All materials</a>
+<article class="ica-card p-5 space-y-4">
+  <p class="text-sm text-slate-600">{{ item.subject.name }} · {{ item.classroom }} · {{ item.term }}</p>
+  <h2 class="text-xl font-semibold">{{ item.title }}</h2>
+  <p>{{ item.get_kind_display }} · {% if item.published_at %}Published {{ item.published_at|date:"j M Y" }}{% else %}Draft preview{% endif %}</p>
+  {% if item.body %}<div class="leading-relaxed">{{ item.body|linebreaksbr }}</div>{% endif %}
+  <a class="ica-btn ica-btn-primary" href="{% url 'dashboard:resource_download' item.pk %}">Download {{ item.extension|default:"text"|upper }}</a>
+  {% if item.solution %}
+  <details><summary class="cursor-pointer font-semibold text-blue-900 py-3">Check your answers</summary>{{ item.solution|linebreaksbr }}</details>
+  {% endif %}
+</article>
+{% if learner %}
+<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:planner' %}">Plan a study session</a>
+{% else %}
+<form class="flex flex-wrap gap-3" method="post" action="{% url 'dashboard:resource_release' item.pk %}">
+  {% csrf_token %}<input type="hidden" name="revision" value="{{ item.updated_at.isoformat }}">
+  {% if item.published_at %}
+    <button name="action" value="withdraw" class="ica-btn ica-btn-ghost">Withdraw from class</button>
+  {% else %}
+    <a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:resource_edit' item.pk %}">Edit draft</a>
+    <button name="action" value="publish" class="ica-btn ica-btn-primary">Publish to {{ item.classroom }}</button>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

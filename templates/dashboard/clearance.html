@@ -1,0 +1,35 @@
+{% extends "dashboard/study_page.html" %}
+{% block title %}Student clearance{% endblock %}
+{% block page_title %}Student clearance{% endblock %}
+{% block study %}
+<section class="ica-card p-5 space-y-3">
+  <h2 class="text-xl font-semibold">{% if enrollment %}{{ status }}{% else %}No active enrollment{% endif %}</h2>
+  {% if enrollment %}
+    <p>{{ enrollment.classroom }} · {{ enrollment.academic_year.name }}</p>
+    {% if show_note and review.note %}<p>School message: {{ review.note|linebreaksbr }}</p>{% endif %}
+    {% if review %}<p class="text-sm text-slate-600">Last reviewed {{ review.updated_at|date:"j M Y, H:i" }}</p>{% endif %}
+    <p class="text-sm text-slate-600">Clearance requires school approval, no unpaid fees and no outstanding library books.</p>
+  {% else %}<p>Contact the school office to confirm your enrollment.</p>{% endif %}
+</section>
+<div class="grid gap-4 sm:grid-cols-2">
+  <section class="ica-card p-5 space-y-3">
+    <h2 class="font-semibold">Fees · All terms</h2>
+    <p>{% if balance %}Outstanding: {{ learner.school.currency }} {{ balance|floatformat:2 }}{% else %}No outstanding balance{% endif %}</p>
+    {% if not staff_view %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:statement' %}">Fee statement</a>{% endif %}
+  </section>
+  <section class="ica-card p-5 space-y-3">
+    <h2 class="font-semibold">Library</h2>
+    {% for loan in loans %}<p>Return {{ loan.book.title }} · Due {{ loan.due_on|date:"j M Y" }}</p>{% empty %}<p>No books to return</p>{% endfor %}
+  </section>
+</div>
+{% if form %}
+<form class="ica-card p-5 space-y-4" method="post">
+  <h2 class="font-semibold">School decision</h2>
+  {% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
+  <input type="hidden" name="enrollment" value="{{ enrollment.pk }}">
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button class="ica-btn ica-btn-primary">Save decision</button>
+</form>
+{% elif not staff_view %}<a class="ica-btn ica-btn-ghost" href="{% url 'dashboard:requests' %}">Ask the school for help</a>{% endif %}
+{% endblock %}

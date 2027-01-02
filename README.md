@@ -224,6 +224,29 @@ before starting the updated service. No new mail credentials are needed.
   or term-specific statements and individual receipt PDFs. Downloads check
   the active learner and source record on each request.
 
+### Learning materials, study planning and clearance
+
+Apply dashboard migration 0005 with `python manage.py migrate --noinput`
+(included in the Render build). No new environment variables are needed.
+
+- **Teachers → Learning materials:** select an active teaching assignment
+  and matching term. Add text or a trusted PDF or image up to 3 MB. Save,
+  preview and publish. Withdraw before editing. Attachments use database
+  storage; monitor database capacity. PDF checks are not malware scanning.
+- **Academics → Learning materials:** search published class resources by
+  subject or type. Revision answers are for self-check, not graded submissions.
+  Withdrawal removes portal access but cannot recall downloaded copies.
+- **Study planner:** sessions are private to the linked student account.
+  Open sessions appear on the calendar. Reminders and new materials appear
+  in Notifications on page load if learning alerts are enabled. They are not
+  email or phone push notifications. Times use Africa/Accra.
+- **My progress:** select a subject to chart published marks. Download an
+  unofficial transcript of published term reports here or in Results.
+- **More → Clearance:** unpaid fees across all terms or unreturned library
+  books override approval while outstanding. An administrator or headteacher
+  reviews the active enrollment in **Students → Review clearance**. Clearance
+  does not restrict access to results or downloads.
+
 ### Online homework and feedback
 
 Apply the academics migration with `python manage.py migrate --noinput`.

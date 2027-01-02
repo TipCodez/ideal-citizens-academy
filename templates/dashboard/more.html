@@ -5,6 +5,7 @@
 {% if access_pending %}{% include "dashboard/access_pending.html" %}{% endif %}
 <nav class="grid gap-4 sm:grid-cols-2" aria-label="Student services">
   {% if not access_pending %}
+  <a class="ica-study-link" href="{% url 'dashboard:clearance' %}">Clearance<span>Fees, library returns and school approval</span></a>
   <a class="ica-study-link" href="{% url 'dashboard:card' %}">Student ID<span>View or download your school-issued card</span></a>
   <a class="ica-study-link" href="{% url 'dashboard:requests' %}">Requests &amp; support<span>Ask for a correction, report a problem or check a reply</span></a>
   {% endif %}

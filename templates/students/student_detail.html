@@ -9,6 +9,7 @@
     <a href="{% url 'students:student_list' %}" class="ica-btn ica-btn-ghost">← Students</a>
     {% if can_manage %}<div class="flex flex-wrap gap-2">
       {% if can_issue %}<a href="{% url 'dashboard:issue_card' student.pk %}" class="ica-btn ica-btn-ghost">Manage student ID</a>{% endif %}
+      {% if can_issue and student.status == 'active' %}<a href="{% url 'dashboard:review_clearance' student.pk %}" class="ica-btn ica-btn-ghost">Review clearance</a>{% endif %}
       {% if can_issue and student.status == 'active' %}<a href="{% url 'accounts:portal_access' %}?school={{ student.school_id }}&amp;student={{ student.pk }}" class="ica-btn ica-btn-ghost">Portal access</a>{% endif %}
       <a href="{% url 'students:guardian_link' student.pk %}" class="ica-btn ica-btn-ghost">Link guardian</a>
       <a href="{% url 'students:enrollment_create' student.pk %}" class="ica-btn ica-btn-ghost">Add enrolment</a>

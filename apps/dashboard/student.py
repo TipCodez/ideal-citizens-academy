@@ -1,10 +1,10 @@
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
 
-from apps.assessments.models import Assessment, ReportCard
-from apps.assessments.positions import class_position
+from apps.assessments.models import Assessment, ReportCard, ReportSubjectResult
+from apps.assessments.positions import set_positions
 from apps.students.models import Enrollment, Student, StudentPortrait
 
 from . import learning
@@ -56,8 +56,11 @@ def published_results(student):
     ).order_by("-assessment__assessment_date", "-pk")
     reports = student.report_cards.filter(
         school_id=student.school_id, status=ReportCard.Status.PUBLISHED,
+        classroom__school_id=student.school_id, term__academic_year__school_id=student.school_id,
     ).select_related("term__academic_year", "classroom").prefetch_related(
-        "subject_results__subject"
+        Prefetch("subject_results", queryset=ReportSubjectResult.objects.filter(
+            subject__school_id=student.school_id,
+        ).select_related("subject"))
     ).order_by("-term__start_date", "-pk")
     return scores, reports
 
@@ -85,8 +88,7 @@ def student_context(user, year):
 
     scores, reports = published_results(student)
     recent = list(reports[:3])
-    for report in recent:
-        report.position = class_position(report)
+    set_positions(recent)
     latest = recent[0] if recent else None
     rate = learning.summary(learning.attendance(student).filter(session__term__status="active",
                                                                  session__term__academic_year=year))["rate"]
